@@ -269,12 +269,12 @@ function calc(){
     row("Patients per ED bed, per day", fmt(N.perBed, 1), fmt(S.perBed, 1), more(S.perBed - N.perBed, 1), "Annual visits divided by your ED beds") +
     row("Hours admitted patients wait in the ED for a bed", fmt(N.bh), fmt(S.bh), more(S.bh - N.bh) + pct(S.bh, N.bh));
   const dl = S.lwbs - N.lwbs, dh = S.bh - N.bh, rev = dl * 685, lo = dh * 33, hi = dh * 36, tl = rev + lo, th = rev + hi;
-  $("hd").innerHTML = `<div><div class="lab">If this happens for ${w == 1 ? "1 week" : w + " weeks"}, it could cost about</div><div class="tot">${money100(tl)} to ${money100(th)}</div><div class="sub2">Revenue lost plus extra cost, not profit${w > 1 ? ". About " + money100((tl + th) / 2 / w) + " a week" : ""}.</div></div><div class="tiles"><div class="tile"><b>${more(S.visits - N.visits)}</b><span>patients come to your ED</span></div><div class="tile"><b>${more(dl)}</b><span>leave before being seen</span></div><div class="tile"><b>${more(dh)}</b><span>hours admitted patients wait for a bed</span></div></div>`;
+  $("hd").innerHTML = `<div><div class="lab">If this happens for ${w == 1 ? "1 week" : w + " weeks"}, it could cost about</div><div class="tot">${money100(tl)} to ${money100(th)}</div><div class="sub2">Lost revenue plus extra cost${w > 1 ? ". About " + money100((tl + th) / 2 / w) + " a week" : ""}.</div></div><div class="tiles"><div class="tile"><b>${more(S.visits - N.visits)}</b><span>patients come to your ED</span></div><div class="tile"><b>${more(dl)}</b><span>leave before being seen</span></div><div class="tile"><b>${more(dh)}</b><span>hours admitted patients wait for a bed</span></div></div>`;
   $("t2h").textContent = "What it could cost over the " + wl;
   $("rcpt").querySelector("tbody").innerHTML =
     `<tr><td>${dl < 0 ? "Fewer" : "Extra"} patients who leave before being seen</td><td>${fmt(Math.abs(dl), 1)} patients</td><td>$685 each</td><td class="diff">${money100(rev)}</td></tr>` +
     `<tr><td>${dh < 0 ? "Fewer" : "Extra"} hours admitted patients wait for a bed</td><td>${fmt(Math.abs(dh), 1)} hours</td><td>$33 to $36 an hour</td><td class="diff">${money100(lo)} to ${money100(hi)}</td></tr>` +
-    `<tr class="tot"><td>Total over the ${wl}</td><td></td><td class="small muted">revenue plus cost, not profit</td><td class="diff">${money100(tl)} to ${money100(th)}</td></tr>` +
+    `<tr class="tot"><td>Total cost of waiting over the ${wl}</td><td></td><td class="small muted">lost revenue plus extra cost</td><td class="diff">${money100(tl)} to ${money100(th)}</td></tr>` +
     (w > 1 ? `<tr><td class="small muted">Per week</td><td></td><td></td><td class="small muted">about ${money100((tl + th) / 2 / w)}</td></tr>` : "");
   const per = x > 0 ? (tl + th) / 2 / (x * w) : 0;
   $("rnote").textContent = per > 0 ? "Scale it yourself: each extra 1% of visits for one week is worth about " + money(Math.round(per / 10) * 10) + " under these settings." : "";
@@ -336,7 +336,7 @@ document.querySelectorAll("#whatif input").forEach(i => i.addEventListener("inpu
 if (FEED_BASE) document.querySelector("#top .tag").style.display = "none";
 calc(); go($("zip").value);
 if (!FEED_BASE) fetch("bundle.json").then(r => r.ok ? r.json() : null).then(b => { if (b && b.zips){ BUNDLE = b; setZip($("zip").value.trim()); } }).catch(() => {});
-try { const post = () => parent !== window && parent.postMessage({theseusHeight: document.documentElement.scrollHeight}, "*"); new ResizeObserver(post).observe(document.body); post(); } catch (e) {}
+try { const post = () => parent !== window && parent.postMessage({theseusHeight: Math.ceil(document.body.getBoundingClientRect().height)}, "*"); new ResizeObserver(post).observe(document.body); post(); } catch (e) {}
 </script>
 </body>
 </html>
