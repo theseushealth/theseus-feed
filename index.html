@@ -191,12 +191,14 @@ const ED = [
 ];
 const WW = [["covid_19","COVID-19 in wastewater","Virus shed in sewage shows up days before clinic and ED visits."],["influenza","Influenza A in wastewater","A rise here often comes before more flu patients arrive."],["rsv","RSV in wastewater","Wastewater picks up RSV spread, including cases that never reach a clinic."]];
 function render(){
-  $("backnote").textContent = "Share of all Emergency Department visits in " + D.stateName + " (statewide) that were for each illness, by week ending " + mdy(D.weeks[D.weeks.length - 1]) + ". The dashed line is the same weeks last year.";
+  const ar = D.area, an = ar ? ar.name + " (" + ar.counties.length + (ar.counties.length == 1 ? " county" : " counties") + ")" : "";
+  $("backnote").textContent = "Share of all Emergency Department visits that were for each illness, by week ending " + mdy(D.weeks[D.weeks.length - 1]) + ". " + (ar ? "COVID-19, influenza and RSV are for the " + an + " when CDC reports it, and for " + D.stateName + " otherwise. Small areas can swing from week to week. " : "") + "Respiratory illness is for " + D.stateName + " (statewide). The dashed line is the same weeks last year.";
   $("edcards").innerHTML = ED.map(([k, name, why, dec]) => {
-    const e = D.ed[k], now = e.now, ly = e.lastYear, li = lastIdx(now);
+    const loc = k != "ari" && ar && ar.ed[k] && lastIdx(ar.ed[k].now) >= 0 ? ar : null, e = loc ? loc.ed[k] : D.ed[k], now = e.now, ly = e.lastYear, li = lastIdx(now);
+    const scope = loc ? an : D.stateName + " (statewide)";
     if (li < 0) return `<article class="card"><h3>${name}</h3><p class="why">No recent data reported for this state.</p></article>`;
     const [c, t] = dir(now[li], now[li - 3]), vs = ly[li] ? Math.round((now[li] / ly[li] - 1) * 100) : null;
-    return `<article class="card"><div class="top"><h3>${name}</h3><span class="chip ${c}">${t}</span></div><div class="big">${now[li].toFixed(dec)}%</div><p class="small muted">${vs == null ? "" : (vs >= 0 ? vs + "% above" : Math.abs(vs) + "% below") + " the same week last year"}</p>${chart(D.weeks, [{vals: now, cls: "now"}, {vals: ly, cls: "prev"}], dec)}<div class="key"><span><i></i>This year</span><span><i class="p"></i>Last year</span></div><p class="why">${why}</p></article>`;
+    return `<article class="card"><div class="top"><h3>${name}</h3><span class="chip ${c}">${t}</span></div><div class="big">${now[li].toFixed(dec)}%</div><p class="small muted">${scope}${vs == null ? "" : ". "} ${vs == null ? "" : (vs >= 0 ? vs + "% above" : Math.abs(vs) + "% below") + " the same week last year"}</p>${chart(D.weeks, [{vals: now, cls: "now"}, {vals: ly, cls: "prev"}], dec)}<div class="key"><span><i></i>This year</span><span><i class="p"></i>Last year</span></div><p class="why">${why}</p></article>`;
   }).join("");
   $("wwcards").innerHTML = WW.map(([k, name, why]) => {
     const v = D.ww[k];
@@ -231,7 +233,7 @@ function renderAhead(){
   const ok = rows.every(Boolean);
   $("lytable").style.display = ok ? "" : "none"; $("lywhy").style.display = ok ? "" : "none";
   if (ok){
-    $("lynote").textContent = "Share of " + D.stateName + " Emergency Department visits. Each figure is this year's latest value moved the way it moved over the same weeks last year. The small numbers are the range where about 8 in 10 past outcomes landed. Latest week is the week ending " + mdy(D.weeks[D.weeks.length - 1]) + ".";
+    $("lynote").textContent = "Share of " + D.stateName + " (statewide) Emergency Department visits. Each figure is this year's latest value moved the way it moved over the same weeks last year. The small numbers are the range where about 8 in 10 past outcomes landed. Latest week is the week ending " + mdy(D.weeks[D.weeks.length - 1]) + ".";
     document.querySelector("#lytable thead").innerHTML = "<tr><th>Illness</th><th>Latest week</th>" + wkEnds.map(e => "<th>Week ending " + mdy(e) + "</th>").join("") + "<th>In four weeks</th></tr>";
     document.querySelector("#lytable tbody").innerHTML = rows.map(r => {
       const c4 = r.cells[3].mid / r.p - 1, [cl, t] = c4 > .1 ? ["up", "Likely higher"] : c4 < -.1 ? ["down", "Likely lower"] : ["flat", "About the same"];
@@ -286,7 +288,7 @@ const FEED_BASE = window.THESEUS_FEED_BASE || "";
 function fromParts(c, code, st, index){
   const cy = st && st.counties[c];
   if (!cy) return null;
-  return {place: cy.name + ", " + code, stateName: st.name, asOf: index.asOf, weeks: st.weeks, wwWeeks: st.wwWeeks, ed: st.ed, ww: cy.series, wwScope: cy.scope};
+  return {place: cy.name + ", " + code, stateName: st.name, asOf: index.asOf, weeks: st.weeks, wwWeeks: st.wwWeeks, ed: st.ed, ww: cy.series, wwScope: cy.scope, area: (cy.area && st.areas && st.areas[cy.area]) || null};
 }
 function fromBundle(z){
   const c = BUNDLE.zips[z.slice(0, 3)] && BUNDLE.zips[z.slice(0, 3)][z];
