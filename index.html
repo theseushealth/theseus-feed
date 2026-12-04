@@ -92,6 +92,12 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font
 th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}
 td.diff{font-weight:600}.tw{overflow-x:auto}
 .wwdir{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}.wwdir li{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.wwdir li:first-child{border-top:0}.wwdir .k{font-size:13px;color:var(--muted)}
+details.fold summary{cursor:pointer;font-weight:600;font-family:"Libre Franklin",var(--font);color:var(--head);font-size:15px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px}
+details.fold summary::-webkit-details-marker{display:none}
+details.fold summary::after{content:"+";font-size:20px;line-height:1;color:var(--accent)}
+details.fold[open] summary::after{content:"\2212"}
+details.fold[open] summary{margin-bottom:10px}
+details.fold p{margin:0 0 8px}details.plain{border-top:1px solid var(--line);padding-top:12px}
 #err{color:var(--up);font-size:14px;min-height:20px}
 </style>
 <h2>What if? Test a surge on your numbers</h2>
@@ -123,17 +129,19 @@ td.diff{font-weight:600}.tw{overflow-x:auto}
 <div id="err" role="alert"></div>
 <div class="card tw"><table id="out"><thead><tr><th>Over the scenario weeks</th><th>Normal</th><th>Scenario</th><th>Difference</th></tr></thead><tbody></tbody></table></div>
 <p class="why" id="occnote"></p>
-<div class="card"><h3>How this is calculated</h3>
+<details class="card fold"><summary>How this is calculated</summary>
 <p class="why"><b>From your numbers:</b> extra admissions are extra visits times your admitted share, and boarding hours are admissions times your boarding hours per admit. Visits per bed per day is annual visits divided by 365 and by your ED treatment beds.</p>
 <p class="why"><b>Assumptions you can edit:</b> the leave-unseen rate and boarding hours during the surge. The defaults are rough placeholders, not measured for your department.</p>
 <p class="why"><b>Rule of thumb:</b> when inpatient occupancy is around 90% or higher, admitted patients tend to wait longer in the ED. That is a general guide, not a measurement for your hospital.</p>
-<p class="why"><b>Not modeled:</b> staffing, discharge timing and day-to-day swings. Results follow from your inputs and are not a prediction.</p></div>
-<p class="why">Per-patient figures: $685 of ED visit revenue per patient who leaves unseen (range $478 to $1,714 including downstream admissions), and $33 to $36 of excess cost per boarding hour. Volume is assumed even across weeks. Seasonal patterns, staffing changes and your own mix are not modeled.</p>
+<p class="why"><b>Not modeled:</b> staffing, discharge timing and day-to-day swings. Results follow from your inputs and are not a prediction.</p></details>
 </section>
 
 <footer class="small muted">
-<p id="foot"></p>
+<details class="fold plain"><summary>Sources and notes</summary>
+<p class="why">The total adds the revenue tied to patients who leave and the excess boarding cost. It is revenue and cost, not profit margin: your margin on that revenue depends on your own costs. Per-patient figures: $685 of ED visit revenue per patient who leaves unseen (range $478 to $1,714 including downstream admissions), and $33 to $36 of excess cost per boarding hour. Volume is assumed even across weeks. Seasonal patterns, staffing changes and your own mix are not modeled.</p>
 <p>Sources: CDC National Syndromic Surveillance Program, CDC National Wastewater Surveillance System. Values are statewide for emergency department shares and local sewersheds for wastewater. Public data is revised after release.</p>
+</details>
+<p id="foot"></p>
 </footer>
 
 </div>
@@ -225,10 +233,12 @@ function calc(){
     ["Boarding hours", f => fmt(f.bh)],
     ["Boarding bed-days", f => fmt(f.bh / 24, 1)],
     ["Revenue tied to those who leave", f => usd(f.lwbs * 685)],
-    ["Excess boarding cost (low to high)", f => usd(f.bh * 33) + " to " + usd(f.bh * 36)]
+    ["Excess boarding cost (low to high)", f => usd(f.bh * 33) + " to " + usd(f.bh * 36)],
+    ["Total financial impact (revenue lost plus excess cost)", f => usd(f.lwbs * 685 + f.bh * 33) + " to " + usd(f.lwbs * 685 + f.bh * 36)]
   ];
   const dif = (k, s, nrm) => {
     if (k == 6) return "+" + usd(s.lwbs * 685 - nrm.lwbs * 685);
+    if (k == 8) return "+" + usd((s.lwbs - nrm.lwbs) * 685 + (s.bh - nrm.bh) * 33) + " to +" + usd((s.lwbs - nrm.lwbs) * 685 + (s.bh - nrm.bh) * 36);
     if (k == 7) return "+" + usd(s.bh * 33 - nrm.bh * 33) + " to +" + usd(s.bh * 36 - nrm.bh * 36);
     const f = [0, 0, 1, 0, 0, 1][k], q = [1, 1, 1, 1, 1, 1 / 24][k], key = ["visits", "adm", "perBed", "lwbs", "bh", "bh"][k], d = (s[key] - nrm[key]) * q;
     return (d >= 0 ? "+" : "") + fmt(d, f);
