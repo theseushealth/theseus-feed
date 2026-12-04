@@ -15,6 +15,10 @@ h1,h2,h3{text-wrap:balance;margin:0;font-weight:700;line-height:1.2;font-family:
 p{margin:0}.muted{color:var(--muted)}.small{font-size:13px}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.hd{background:var(--head);color:#fff;border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:14px}
+.hd .lab{font-size:13px;opacity:.8}.hd .tot{font-size:32px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.1}.hd .sub2{font-size:13px;opacity:.8}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.tile{background:rgba(255,255,255,.1);border-radius:8px;padding:10px 12px}.tile b{display:block;font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}.tile span{font-size:12px;opacity:.85}
 </style>
 </head>
 <body>
@@ -98,6 +102,9 @@ details.fold summary::after{content:"+";font-size:20px;line-height:1;color:var(-
 details.fold[open] summary::after{content:"\2212"}
 details.fold[open] summary{margin-bottom:10px}
 details.fold p{margin:0 0 8px}details.plain{border-top:1px solid var(--line);padding-top:12px}
+tr.grp td{background:#F7F9FB;font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);text-align:left;padding:8px 10px}
+tr.tot td{font-weight:700;font-size:15px;color:var(--head)}tr.tot td.diff{color:var(--up);font-size:17px}
+td .sub{display:block;font-size:12px;color:var(--muted);font-weight:400;margin-top:2px}td.diff{color:var(--up)}
 #err{color:var(--up);font-size:14px;min-height:20px}
 </style>
 <h2>What if? Test a surge on your numbers</h2>
@@ -114,20 +121,22 @@ details.fold p{margin:0 0 8px}details.plain{border-top:1px solid var(--line);pad
 </div></div>
 <div class="card"><h3>The scenario</h3>
 <div class="fields">
-<label for="surge">Extra visits, %<input id="surge" type="number" min="0" step="any" value="20"></label>
-<label for="weeks">For how many weeks<input id="weeks" type="number" min="1" max="52" step="1" value="4"></label>
+<label for="surge">Extra visits, %<input id="surge" type="number" min="0" step="any" value="15"></label>
+<label for="weeks">For how many weeks<input id="weeks" type="number" min="1" max="52" step="1" value="2"></label>
 <label for="lwbsS">Leave unseen during surge, %<input id="lwbsS" type="number" min="0" max="100" step="any" value="3"></label>
 <label for="bhrsS">Boarding hours during surge<input id="bhrsS" type="number" min="0" step="any" value="3.5"></label>
 </div>
 <div class="presets" role="group" aria-label="Example scenarios">
-<button type="button" class="ghost" data-p="10,6,2.5,3.1">Mild season</button>
-<button type="button" class="ghost" data-p="25,6,3.5,3.6">Heavy flu season</button>
-<button type="button" class="ghost" data-p="10,1,2.8,3.2">Holiday week (example)</button>
+<button type="button" class="ghost" data-p="10,1,2.8,3.2">Holiday week: +10% for 1 week</button>
+<button type="button" class="ghost" data-p="15,2,3,3.5">Busy flu stretch: +15% for 2 weeks</button>
+<button type="button" class="ghost" data-p="25,4,3.5,3.6">Severe stretch: +25% for 4 weeks</button>
 </div>
-<p class="why">Presets are example scenarios, not predictions. The holiday example uses 10% more visits for one week, inside the 5% to 15% that ED clinicians report. Measured data on holiday effects is limited, so edit it to fit your own history.</p></div>
+<p class="why">Presets are example scenarios, not predictions. The holiday example sits inside the 5% to 15% that ED clinicians report, and measured data on holiday effects is limited. The severe stretch is a stress test, not a likely case. Edit any number to fit your own history.</p></div>
 </div>
 <div id="err" role="alert"></div>
-<div class="card tw"><table id="out"><thead><tr><th>Over the scenario weeks</th><th>Normal</th><th>Scenario</th><th>Difference</th></tr></thead><tbody></tbody></table></div>
+<div class="hd" id="hd"></div>
+<div class="card tw"><h3 id="t1h"></h3><table id="out"><thead><tr><th>What happens, in total</th><th id="thN"></th><th id="thS"></th><th id="thC"></th></tr></thead><tbody></tbody></table></div>
+<div class="card tw"><h3 id="t2h"></h3><table id="rcpt"><thead><tr><th>Item</th><th>Quantity</th><th>Rate</th><th>About</th></tr></thead><tbody></tbody></table><p class="why" id="rnote"></p></div>
 <p class="why" id="occnote"></p>
 <details class="card fold"><summary>How this is calculated</summary>
 <p class="why"><b>From your numbers:</b> extra admissions are extra visits times your admitted share, and boarding hours are admissions times your boarding hours per admit. Visits per bed per day is annual visits divided by 365 and by your ED treatment beds.</p>
@@ -218,33 +227,42 @@ function renderAhead(){
 }
 const fmt = (v, d = 0) => v.toLocaleString("en-US", {maximumFractionDigits: d, minimumFractionDigits: d});
 const usd = v => "$" + fmt(Math.round(v));
+const money = v => (v < 0 ? "\u2212" : "") + "$" + fmt(Math.round(Math.abs(v)));
+const money100 = v => (v < 0 ? "\u2212" : "") + "$" + fmt(Math.round(Math.abs(v) / 100) * 100);
+const more = (d, dec = 0) => d == 0 ? "no change" : fmt(Math.abs(d), dec) + (d > 0 ? " more" : " fewer");
 function calc(){
   const n = id => parseFloat($(id).value), ids = ["visits","lwbs","admit","bhrs","occ","beds","surge","weeks","lwbsS","bhrsS"], vals = ids.map(n);
   const bad = ids.find((id, i) => !isFinite(vals[i]) || vals[i] < 0 || (id == "visits" || id == "weeks" || id == "beds") && vals[i] < 1 || (id == "lwbs" || id == "admit" || id == "lwbsS" || id == "occ") && vals[i] > 100);
   $("err").textContent = bad ? "Check the " + document.querySelector('label[for="' + bad + '"]').firstChild.textContent.toLowerCase() + " field: enter a valid positive number." : "";
   if (bad) return;
-  const [v, l, a, h, oc, bd, x, w, ls, hs] = vals, wk = v / 52 * w;
-  const N = {visits: wk, adm: wk * a / 100, perBed: v / 365 / bd, lwbs: wk * l / 100, bh: wk * a / 100 * h}, S = {visits: wk * (1 + x / 100), adm: wk * (1 + x / 100) * a / 100, perBed: v / 365 / bd * (1 + x / 100), lwbs: wk * (1 + x / 100) * ls / 100, bh: wk * (1 + x / 100) * a / 100 * hs};
-  const rows = [
-    ["ED visits", f => fmt(f.visits)],
-    ["Admissions", f => fmt(f.adm)],
-    ["ED visits per bed per day", f => fmt(f.perBed, 1)],
-    ["Patients leaving unseen", f => fmt(f.lwbs)],
-    ["Boarding hours", f => fmt(f.bh)],
-    ["Boarding bed-days", f => fmt(f.bh / 24, 1)],
-    ["Revenue tied to those who leave", f => usd(f.lwbs * 685)],
-    ["Excess boarding cost (low to high)", f => usd(f.bh * 33) + " to " + usd(f.bh * 36)],
-    ["Total financial impact (revenue lost plus excess cost)", f => usd(f.lwbs * 685 + f.bh * 33) + " to " + usd(f.lwbs * 685 + f.bh * 36)]
-  ];
-  const dif = (k, s, nrm) => {
-    if (k == 6) return "+" + usd(s.lwbs * 685 - nrm.lwbs * 685);
-    if (k == 8) return "+" + usd((s.lwbs - nrm.lwbs) * 685 + (s.bh - nrm.bh) * 33) + " to +" + usd((s.lwbs - nrm.lwbs) * 685 + (s.bh - nrm.bh) * 36);
-    if (k == 7) return "+" + usd(s.bh * 33 - nrm.bh * 33) + " to +" + usd(s.bh * 36 - nrm.bh * 36);
-    const f = [0, 0, 1, 0, 0, 1][k], q = [1, 1, 1, 1, 1, 1 / 24][k], key = ["visits", "adm", "perBed", "lwbs", "bh", "bh"][k], d = (s[key] - nrm[key]) * q;
-    return (d >= 0 ? "+" : "") + fmt(d, f);
-  };
+  const [v, l, a, h, oc, bd, x, w, ls, hs] = vals, wk = v / 52 * w, k = 1 + x / 100;
+  const N = {visits: wk, adm: wk * a / 100, perBed: v / 365 / bd, lwbs: wk * l / 100, bh: wk * a / 100 * h};
+  const S = {visits: wk * k, adm: wk * k * a / 100, perBed: v / 365 / bd * k, lwbs: wk * k * ls / 100, bh: wk * k * a / 100 * hs};
+  const wl = w == 1 ? "week" : w + " weeks";
+  $("t1h").textContent = "What changes over the " + wl;
+  $("thN").textContent = (w == 1 ? "Normal week" : w + " normal weeks"); $("thS").textContent = (w == 1 ? "Scenario week" : w + " scenario weeks"); $("thC").textContent = "Change";
+  const pct = (s, nn) => nn ? " (" + Math.round((s / nn - 1) * 100) + "%)" : "";
+  const g = t => `<tr class="grp"><td colspan="4">${t}</td></tr>`;
+  const row = (label, nv, sv, ch, sub) => `<tr><td>${label}${sub ? '<span class="sub">' + sub + "</span>" : ""}</td><td>${nv}</td><td>${sv}</td><td class="diff">${ch}</td></tr>`;
+  document.querySelector("#out tbody").innerHTML =
+    g("Patients") +
+    row("Patients who come to your ED", fmt(N.visits), fmt(S.visits), more(S.visits - N.visits) + pct(S.visits, N.visits)) +
+    row("Patients admitted to the hospital", fmt(N.adm), fmt(S.adm), more(S.adm - N.adm)) +
+    row("Patients who leave before being seen", fmt(N.lwbs), fmt(S.lwbs), more(S.lwbs - N.lwbs)) +
+    g("Crowding") +
+    row("Patients per ED bed, per day", fmt(N.perBed, 1), fmt(S.perBed, 1), more(S.perBed - N.perBed, 1), "Annual visits divided by your ED beds") +
+    row("Hours admitted patients wait in the ED for a bed", fmt(N.bh), fmt(S.bh), more(S.bh - N.bh) + pct(S.bh, N.bh));
+  const dl = S.lwbs - N.lwbs, dh = S.bh - N.bh, rev = dl * 685, lo = dh * 33, hi = dh * 36, tl = rev + lo, th = rev + hi;
+  $("hd").innerHTML = `<div><div class="lab">If this happens for ${w == 1 ? "1 week" : w + " weeks"}, it could cost about</div><div class="tot">${money100(tl)} to ${money100(th)}</div><div class="sub2">Revenue lost plus extra cost, not profit${w > 1 ? ". About " + money100((tl + th) / 2 / w) + " a week" : ""}.</div></div><div class="tiles"><div class="tile"><b>${more(S.visits - N.visits)}</b><span>patients come to your ED</span></div><div class="tile"><b>${more(dl)}</b><span>leave before being seen</span></div><div class="tile"><b>${more(dh)}</b><span>hours admitted patients wait for a bed</span></div></div>`;
+  $("t2h").textContent = "What it could cost over the " + wl;
+  $("rcpt").querySelector("tbody").innerHTML =
+    `<tr><td>${dl < 0 ? "Fewer" : "Extra"} patients who leave before being seen</td><td>${fmt(Math.abs(dl), 1)} patients</td><td>$685 each</td><td class="diff">${money100(rev)}</td></tr>` +
+    `<tr><td>${dh < 0 ? "Fewer" : "Extra"} hours admitted patients wait for a bed</td><td>${fmt(Math.abs(dh), 1)} hours</td><td>$33 to $36 an hour</td><td class="diff">${money100(lo)} to ${money100(hi)}</td></tr>` +
+    `<tr class="tot"><td>Total over the ${wl}</td><td></td><td class="small muted">revenue plus cost, not profit</td><td class="diff">${money100(tl)} to ${money100(th)}</td></tr>` +
+    (w > 1 ? `<tr><td class="small muted">Per week</td><td></td><td></td><td class="small muted">about ${money100((tl + th) / 2 / w)}</td></tr>` : "");
+  const per = x > 0 ? (tl + th) / 2 / (x * w) : 0;
+  $("rnote").textContent = per > 0 ? "Scale it yourself: each extra 1% of visits for one week is worth about " + money(Math.round(per / 10) * 10) + " under these settings." : "";
   $("occnote").textContent = oc >= 90 ? "Your inpatient occupancy of " + fmt(oc, 0) + "% is at or above the level where boarding usually gets worse. Treat the boarding results as likely understated." : "";
-  document.querySelector("#out tbody").innerHTML = rows.map(([name, f], k) => `<tr><td>${name}</td><td>${f(N)}</td><td>${f(S)}</td><td class="diff">${dif(k, S, N)}</td></tr>`).join("");
 }
 const FIPS_ST = {"01":"AL","02":"AK","04":"AZ","05":"AR","06":"CA","08":"CO","09":"CT","10":"DE","11":"DC","12":"FL","13":"GA","15":"HI","16":"ID","17":"IL","18":"IN","19":"IA","20":"KS","21":"KY","22":"LA","23":"ME","24":"MD","25":"MA","26":"MI","27":"MN","28":"MS","29":"MO","30":"MT","31":"NE","32":"NV","33":"NH","34":"NJ","35":"NM","36":"NY","37":"NC","38":"ND","39":"OH","40":"OK","41":"OR","42":"PA","44":"RI","45":"SC","46":"SD","47":"TN","48":"TX","49":"UT","50":"VT","51":"VA","53":"WA","54":"WV","55":"WI","56":"WY"};
 const FEED_BASE = window.THESEUS_FEED_BASE || "";
