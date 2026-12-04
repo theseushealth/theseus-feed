@@ -37,10 +37,10 @@ button.ghost{background:transparent;color:var(--accent)}
 .note{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:12px 14px;font-size:14px}
 </style>
 <div class="tag">Preview with sample data</div>
-<h1>What is coming into your emergency department?</h1>
-<p class="muted">Enter an emergency department ZIP code to see six weeks of local respiratory illness and wastewater signals, last year's coming weeks for reference, then test what-if scenarios on your own numbers.</p>
+<h1>What is coming into your Emergency Department?</h1>
+<p class="muted">Enter an Emergency Department ZIP code to see six weeks of local respiratory illness and wastewater signals, last year's coming weeks for reference, then test what-if scenarios on your own numbers.</p>
 <form class="zip" id="zipform" novalidate>
-<label for="zip">Emergency department ZIP code<input id="zip" inputmode="numeric" maxlength="5" autocomplete="postal-code" value="40202"></label>
+<label for="zip">Emergency Department ZIP code<input id="zip" inputmode="numeric" maxlength="5" autocomplete="postal-code" value="40202"></label>
 <button type="submit">Show local signals</button>
 </form>
 <div id="zipmsg" role="status" aria-live="polite"></div>
@@ -79,7 +79,7 @@ svg.ch{width:100%;height:auto;display:block}
 <h2>Looking ahead: the next few weeks</h2>
 <p class="muted small">What the data shows for the weeks ahead. Nothing here is a forecast of your visit counts. Use the what-if below to plan for a surge.</p>
 <div class="card tw"><h3>Same weeks last year</h3><p class="small muted" id="lynote"></p><table id="lytable"><thead></thead><tbody></tbody></table><p class="why">Last year's values are real past data for the same state, shown for reference. This year can differ a lot.</p></div>
-<div class="card"><h3>Where wastewater is heading</h3><ul class="wwdir" id="wwdir"></ul><p class="why">Virus in sewage often rises before emergency department visits do, so a rising level is an early heads-up. It is not a forecast, and weekly readings are noisy.</p></div>
+<div class="card"><h3>Where wastewater is heading</h3><ul class="wwdir" id="wwdir"></ul><p class="why">Virus in sewage often rises before Emergency Department visits do, so a rising level is an early heads-up. It is not a forecast, and weekly readings are noisy.</p></div>
 </section>
 
 </main>
@@ -148,7 +148,7 @@ td .sub{display:block;font-size:12px;color:var(--muted);font-weight:400;margin-t
 <footer class="small muted">
 <details class="fold plain"><summary>Sources and notes</summary>
 <p class="why">The total adds the revenue tied to patients who leave and the excess boarding cost. It is revenue and cost, not profit margin: your margin on that revenue depends on your own costs. Per-patient figures: $685 of ED visit revenue per patient who leaves unseen (range $478 to $1,714 including downstream admissions), and $33 to $36 of excess cost per boarding hour. Volume is assumed even across weeks. Seasonal patterns, staffing changes and your own mix are not modeled.</p>
-<p>Sources: CDC National Syndromic Surveillance Program, CDC National Wastewater Surveillance System. Values are statewide for emergency department shares and local sewersheds for wastewater. Public data is revised after release.</p>
+<p>Sources: CDC National Syndromic Surveillance Program, CDC National Wastewater Surveillance System. Values are statewide for Emergency Department shares and local sewersheds for wastewater. Public data is revised after release.</p>
 </details>
 <p id="foot"></p>
 </footer>
@@ -190,7 +190,7 @@ const ED = [
 ];
 const WW = [["covid_19","COVID-19 in wastewater","Virus shed in sewage shows up days before clinic and ED visits."],["influenza","Influenza A in wastewater","A rise here often comes before more flu patients arrive."],["rsv","RSV in wastewater","Wastewater picks up RSV spread, including cases that never reach a clinic."]];
 function render(){
-  $("backnote").textContent = "Share of all emergency department visits in " + D.stateName + " (statewide) that were for each illness, by week ending " + md(D.weeks[D.weeks.length - 1]) + ". The dashed line is the same weeks last year.";
+  $("backnote").textContent = "Share of all Emergency Department visits in " + D.stateName + " (statewide) that were for each illness, by week ending " + md(D.weeks[D.weeks.length - 1]) + ". The dashed line is the same weeks last year.";
   $("edcards").innerHTML = ED.map(([k, name, why, dec]) => {
     const e = D.ed[k], now = e.now, ly = e.lastYear, li = lastIdx(now);
     if (li < 0) return `<article class="card"><h3>${name}</h3><p class="why">No recent data reported for this state.</p></article>`;
@@ -204,7 +204,7 @@ function render(){
     return `<article class="card"><div class="top"><h3>${name}</h3><span class="chip ${c}">${t}</span></div>${chart(D.wwWeeks, [{vals: v, cls: "now"}], 1)}<p class="why">${why} Weeks ending ${md(D.wwWeeks[0])} to ${md(D.wwWeeks[5])}. Higher means more virus.${sc}</p></article>`;
   }).join("");
   renderAhead();
-  $("foot").textContent = "Data as of " + md(D.asOf) + ". Emergency department data runs through " + md(D.weeks[5]) + "; wastewater through " + md(D.wwWeeks[5]) + ". Both are published with a delay.";
+  $("foot").textContent = "Data as of " + md(D.asOf) + ". Emergency Department data runs through " + md(D.weeks[5]) + "; wastewater through " + md(D.wwWeeks[5]) + ". Both are published with a delay.";
 }
 function dur(v){
   const x = v.filter(q => q != null); if (x.length < 3) return ["flat", "Not enough data"];
@@ -217,7 +217,7 @@ function renderAhead(){
   const names = {ari: "Respiratory illness", influenza: "Influenza", covid_19: "COVID-19", rsv: "RSV"};
   const keys = ED.map(r => r[0]), ahead = keys.map(k => D.ed[k] && D.ed[k].lastYearAhead), have = ahead.every(a => a && a.some(x => x != null));
   const wkEnds = [1, 2, 3, 4].map(k => { const d = new Date(D.weeks[D.weeks.length - 1] + "T12:00:00"); d.setDate(d.getDate() + 7 * k); return d.toISOString().slice(0, 10); });
-  $("lynote").textContent = have ? "Share of " + D.stateName + " emergency department visits in the coming weeks of last year, for reference. Past data, not a prediction." : "";
+  $("lynote").textContent = have ? "Share of " + D.stateName + " Emergency Department visits in the coming weeks of last year, for reference. Past data, not a prediction." : "";
   $("lytable").style.display = have ? "" : "none";
   if (have){
     document.querySelector("#lytable thead").innerHTML = "<tr><th>Illness</th>" + wkEnds.map(e => "<th>Week ending " + md(e) + "</th>").join("") + "</tr>";
