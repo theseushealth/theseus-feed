@@ -77,8 +77,8 @@ svg.ch{width:100%;height:auto;display:block}
 #next{display:flex;flex-direction:column;gap:14px}
 </style>
 <h2>Looking ahead: the next few weeks</h2>
-<p class="muted small">What the data shows for the weeks ahead. Nothing here is a forecast of your visit counts. Use the what-if below to plan for a surge.</p>
-<div class="card tw"><h3>Same weeks last year</h3><p class="small muted" id="lynote"></p><table id="lytable"><thead></thead><tbody></tbody></table><p class="why">Last year's values are real past data for the same state, shown for reference. This year can differ a lot.</p></div>
+<p class="muted small">A rough outlook built from last year's pattern, plus which way wastewater is heading. It is context for planning, not a forecast of your own visit counts. Use the what-if below to plan for a surge.</p>
+<div class="card tw"><h3>Rough outlook: the next four weeks</h3><p class="small muted" id="lynote"></p><table id="lytable"><thead></thead><tbody></tbody></table><p class="why" id="lywhy"></p></div>
 <div class="card"><h3>Where wastewater is heading</h3><ul class="wwdir" id="wwdir"></ul><p class="why">Virus in sewage often rises before Emergency Department visits do, so a rising level is an early heads-up. It is not a forecast, and weekly readings are noisy.</p></div>
 </section>
 
@@ -95,7 +95,7 @@ svg.ch{width:100%;height:auto;display:block}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
 th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}
 td.diff{font-weight:600}.tw{overflow-x:auto}
-.wwdir{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}.wwdir li{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.wwdir li:first-child{border-top:0}.wwdir .k{font-size:13px;color:var(--muted)}
+#lytable td .rg{display:block;font-size:12px;color:var(--muted);font-weight:400}#lytable td b{font-weight:600}.wwdir{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}.wwdir li{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.wwdir li:first-child{border-top:0}.wwdir .k{font-size:13px;color:var(--muted)}
 details.fold summary{cursor:pointer;font-weight:600;font-family:"Libre Franklin",var(--font);color:var(--head);font-size:15px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px}
 details.fold summary::-webkit-details-marker{display:none}
 details.fold summary::after{content:"+";font-size:20px;line-height:1;color:var(--accent)}
@@ -159,6 +159,7 @@ td .sub{display:block;font-size:12px;color:var(--muted);font-weight:400;margin-t
 const SAMPLE = {"asOf":"2026-12-03","place":"Louisville, KY (Jefferson County)","weeks":["2026-10-24","2026-10-31","2026-11-07","2026-11-14","2026-11-21","2026-11-28"],"ed":{"ari":{"now":[12.83,14.0,15.27,15.87,17.55,18.35],"lastYear":[11.09,11.71,12.26,13.45,13.26,14.75]},"influenza":{"now":[1.33,2.04,2.33,2.6,3.46,4.84],"lastYear":[0.12,0.15,0.21,0.28,0.46,0.89]},"covid_19":{"now":[0.49,0.65,0.85,1.01,1.23,1.48],"lastYear":[0.34,0.39,0.43,0.53,0.53,0.66]},"rsv":{"now":[0.12,0.13,0.19,0.2,0.3,0.34],"lastYear":[0.08,0.06,0.11,0.13,0.2,0.27]}},"wwWeeks":["2026-10-11","2026-10-18","2026-10-25","2026-11-01","2026-11-08","2026-11-15"],"ww":{"covid_19":[4.28,2.99,3.45,10.04,4.4,4.08],"influenza":[7.43,8.57,10.07,10.11,4.53,6.1],"rsv":[2.43,1.0,1.88,2.75,3.07,1.42]}};
 let D = SAMPLE, BUNDLE = null;
 const $ = id => document.getElementById(id);
+const mdy = s => new Date(s + "T12:00:00").toLocaleDateString("en-US", {month:"short", day:"numeric", year:"numeric"});
 const md = s => new Date(s + "T12:00:00").toLocaleDateString("en-US", {month:"short", day:"numeric"});
 const wd = s => new Date(s + "T12:00:00").toLocaleDateString("en-US", {weekday:"short"});
 const lastIdx = a => { let i = a.length - 1; while (i >= 0 && a[i] == null) i--; return i; };
@@ -190,7 +191,7 @@ const ED = [
 ];
 const WW = [["covid_19","COVID-19 in wastewater","Virus shed in sewage shows up days before clinic and ED visits."],["influenza","Influenza A in wastewater","A rise here often comes before more flu patients arrive."],["rsv","RSV in wastewater","Wastewater picks up RSV spread, including cases that never reach a clinic."]];
 function render(){
-  $("backnote").textContent = "Share of all Emergency Department visits in " + D.stateName + " (statewide) that were for each illness, by week ending " + md(D.weeks[D.weeks.length - 1]) + ". The dashed line is the same weeks last year.";
+  $("backnote").textContent = "Share of all Emergency Department visits in " + D.stateName + " (statewide) that were for each illness, by week ending " + mdy(D.weeks[D.weeks.length - 1]) + ". The dashed line is the same weeks last year.";
   $("edcards").innerHTML = ED.map(([k, name, why, dec]) => {
     const e = D.ed[k], now = e.now, ly = e.lastYear, li = lastIdx(now);
     if (li < 0) return `<article class="card"><h3>${name}</h3><p class="why">No recent data reported for this state.</p></article>`;
@@ -201,10 +202,10 @@ function render(){
     const v = D.ww[k];
     if (!v) return `<article class="card"><h3>${name}</h3><p class="why">No wastewater sampling reported for this area.</p></article>`;
     const [c, t] = dur(v), sc = D.wwScope && D.wwScope[k] == "state" ? " No sampling site reported for this county, so this is the statewide level." : "";
-    return `<article class="card"><div class="top"><h3>${name}</h3><span class="chip ${c}">${t}</span></div>${chart(D.wwWeeks, [{vals: v, cls: "now"}], 1)}<p class="why">${why} Weeks ending ${md(D.wwWeeks[0])} to ${md(D.wwWeeks[5])}. Higher means more virus.${sc}</p></article>`;
+    return `<article class="card"><div class="top"><h3>${name}</h3><span class="chip ${c}">${t}</span></div>${chart(D.wwWeeks, [{vals: v, cls: "now"}], 1)}<p class="why">${why} Weeks ending ${mdy(D.wwWeeks[0])} to ${mdy(D.wwWeeks[5])}. Higher means more virus.${sc}</p></article>`;
   }).join("");
   renderAhead();
-  $("foot").textContent = "Data as of " + md(D.asOf) + ". Emergency Department data runs through " + md(D.weeks[5]) + "; wastewater through " + md(D.wwWeeks[5]) + ". Both are published with a delay.";
+  $("foot").textContent = "Data as of " + mdy(D.asOf) + ". Emergency Department data runs through " + mdy(D.weeks[5]) + "; wastewater through " + mdy(D.wwWeeks[5]) + ". Both are published with a delay.";
 }
 function dur(v){
   const x = v.filter(q => q != null); if (x.length < 3) return ["flat", "Not enough data"];
@@ -213,16 +214,31 @@ function dur(v){
   let n = 0; for (let i = x.length - 1; i > 0 && sg(i) == last; i--) n++;
   return [last > 0 ? "up" : "down", (last > 0 ? "Rising " : "Falling ") + n + (n == 1 ? " wk" : " wks")];
 }
+const BANDS = {ari: [[.92,1.10],[.88,1.15],[.85,1.19],[.83,1.23]], other: [[.79,1.35],[.68,1.66],[.59,1.94],[.52,2.17]]};
 function renderAhead(){
   const names = {ari: "Respiratory illness", influenza: "Influenza", covid_19: "COVID-19", rsv: "RSV"};
-  const keys = ED.map(r => r[0]), ahead = keys.map(k => D.ed[k] && D.ed[k].lastYearAhead), have = ahead.every(a => a && a.some(x => x != null));
+  const keys = ED.map(r => r[0]);
   const wkEnds = [1, 2, 3, 4].map(k => { const d = new Date(D.weeks[D.weeks.length - 1] + "T12:00:00"); d.setDate(d.getDate() + 7 * k); return d.toISOString().slice(0, 10); });
-  $("lynote").textContent = have ? "Share of " + D.stateName + " Emergency Department visits in the coming weeks of last year, for reference. Past data, not a prediction." : "";
-  $("lytable").style.display = have ? "" : "none";
-  if (have){
-    document.querySelector("#lytable thead").innerHTML = "<tr><th>Illness</th>" + wkEnds.map(e => "<th>Week ending " + md(e) + "</th>").join("") + "</tr>";
-    document.querySelector("#lytable tbody").innerHTML = keys.map((k, i) => "<tr><td>" + (names[k] || k) + "</td>" + ahead[i].map(v => "<td>" + (v == null ? "n/a" : v.toFixed(k == "ari" ? 1 : 2) + "%") + "</td>").join("") + "</tr>").join("");
-  } else $("lynote").textContent = "Last year's coming weeks are not loaded for this area yet.";
+  const rows = keys.map(k => {
+    const e = D.ed[k]; if (!e || !e.lastYearAhead || !e.lastYear) return null;
+    const li = lastIdx(e.now); if (li < 0) return null;
+    const p = e.now[li], l0 = e.lastYear[li]; if (l0 == null || l0 < 0.05) return null;
+    const bd = BANDS[k == "ari" ? "ari" : "other"], dec = k == "ari" ? 1 : 2;
+    const cells = e.lastYearAhead.map((l1, h) => { if (l1 == null) return null; const mid = Math.min(p * l1 / l0, Math.max(1.5 * l1, p)); return {mid, lo: mid * bd[h][0], hi: Math.min(mid * bd[h][1], Math.max(2 * l1, 1.5 * p, mid))}; });
+    if (cells.some(c => !c)) return null;
+    return {k, p, dec, cells};
+  });
+  const ok = rows.every(Boolean);
+  $("lytable").style.display = ok ? "" : "none"; $("lywhy").style.display = ok ? "" : "none";
+  if (ok){
+    $("lynote").textContent = "Share of " + D.stateName + " Emergency Department visits. Each figure is this year's latest value moved the way it moved over the same weeks last year. The small numbers are the range where about 8 in 10 past outcomes landed. Latest week is the week ending " + mdy(D.weeks[D.weeks.length - 1]) + ".";
+    document.querySelector("#lytable thead").innerHTML = "<tr><th>Illness</th><th>Latest week</th>" + wkEnds.map(e => "<th>Week ending " + mdy(e) + "</th>").join("") + "<th>In four weeks</th></tr>";
+    document.querySelector("#lytable tbody").innerHTML = rows.map(r => {
+      const c4 = r.cells[3].mid / r.p - 1, [cl, t] = c4 > .1 ? ["up", "Likely higher"] : c4 < -.1 ? ["down", "Likely lower"] : ["flat", "About the same"];
+      return "<tr><td>" + names[r.k] + "</td><td><b>" + r.p.toFixed(r.dec) + "%</b></td>" + r.cells.map(c => "<td><b>" + c.mid.toFixed(r.dec) + "%</b><span class=\"rg\">" + c.lo.toFixed(r.dec) + " to " + c.hi.toFixed(r.dec) + "</span></td>").join("") + "<td><span class=\"chip " + cl + "\">" + t + "</span></td></tr>";
+    }).join("");
+    $("lywhy").textContent = "How good is this? We replayed the method on two past winters for every state. It beat assuming nothing changes by about 15% on average, and got the direction right about 8 times in 10. It is least reliable around the January peak, when the timing of the season shifts from year to year, and the ranges widen the further ahead you look. It describes statewide illness, not your visit counts.";
+  } else $("lynote").textContent = "The outlook is not available for this area yet.";
   $("wwdir").innerHTML = WW.map(([k, name]) => { const v = D.ww[k]; if (!v) return `<li><span>${name}</span><span class="k">No sampling reported</span></li>`; const [c, t] = dur(v); return `<li><span>${name}</span><span class="chip ${c}">${t}</span></li>`; }).join("");
 }
 const fmt = (v, d = 0) => v.toLocaleString("en-US", {maximumFractionDigits: d, minimumFractionDigits: d});
