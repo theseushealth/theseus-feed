@@ -136,7 +136,7 @@ td .sub{display:block;font-size:12px;color:var(--muted);font-weight:400;margin-t
 <div id="err" role="alert"></div>
 <div class="hd" id="hd"></div>
 <div class="card tw"><h3 id="t1h"></h3><table id="out"><thead><tr><th>What happens, in total</th><th id="thN"></th><th id="thS"></th><th id="thC"></th></tr></thead><tbody></tbody></table></div>
-<div class="card tw"><h3 id="t2h"></h3><table id="rcpt"><thead><tr><th>Item</th><th>Quantity</th><th>Rate</th><th>About</th></tr></thead><tbody></tbody></table><p class="why" id="rnote"></p></div>
+<div class="card tw"><h3 id="t2h"></h3><table id="rcpt"><thead><tr><th>Item</th><th>Quantity</th><th>Rate</th><th>About</th></tr></thead><tbody></tbody></table><p class="why" id="rnote"></p><p class="why" id="dsnote"></p></div>
 <p class="why" id="occnote"></p>
 <details class="card fold"><summary>How this is calculated</summary>
 <p class="why"><b>From your numbers:</b> extra admissions are extra visits times your admitted share, and boarding hours are admissions times your boarding hours per admit. Visits per bed per day is annual visits divided by 365 and by your ED treatment beds.</p>
@@ -237,7 +237,7 @@ function renderAhead(){
       const c4 = r.cells[3].mid / r.p - 1, [cl, t] = c4 > .1 ? ["up", "Likely higher"] : c4 < -.1 ? ["down", "Likely lower"] : ["flat", "About the same"];
       return "<tr><td>" + names[r.k] + "</td><td><b>" + r.p.toFixed(r.dec) + "%</b></td>" + r.cells.map(c => "<td><b>" + c.mid.toFixed(r.dec) + "%</b><span class=\"rg\">" + c.lo.toFixed(r.dec) + " to " + c.hi.toFixed(r.dec) + "</span></td>").join("") + "<td><span class=\"chip " + cl + "\">" + t + "</span></td></tr>";
     }).join("");
-    $("lywhy").textContent = "How good is this? We replayed the method on two past winters for every state. It beat assuming nothing changes by about 15% on average, and got the direction right about 8 times in 10. It is least reliable around the January peak, when the timing of the season shifts from year to year, and the ranges widen the further ahead you look. It describes statewide illness, not your visit counts.";
+    $("lywhy").textContent = "Accuracy: we tested this method on the last two winters of data for every state. On average its error was about 15% lower than assuming nothing changes, and it picked the right direction about 80% of the time. It is least reliable in January, when the timing of the season's peak varies from year to year. The ranges get wider the further ahead you look. These figures describe statewide illness, not your own visit counts.";
   } else $("lynote").textContent = "The outlook is not available for this area yet.";
   $("wwdir").innerHTML = WW.map(([k, name]) => { const v = D.ww[k]; if (!v) return `<li><span>${name}</span><span class="k">No sampling reported</span></li>`; const [c, t] = dur(v); return `<li><span>${name}</span><span class="chip ${c}">${t}</span></li>`; }).join("");
 }
@@ -278,6 +278,7 @@ function calc(){
     (w > 1 ? `<tr><td class="small muted">Per week</td><td></td><td></td><td class="small muted">about ${money100((tl + th) / 2 / w)}</td></tr>` : "");
   const per = x > 0 ? (tl + th) / 2 / (x * w) : 0;
   $("rnote").textContent = per > 0 ? "Scale it yourself: each extra 1% of visits for one week is worth about " + money(Math.round(per / 10) * 10) + " under these settings." : "";
+  $("dsnote").textContent = dl > 0 ? "Counting downstream admissions, the lost revenue could be " + money100(dl * 478) + " to " + money100(dl * 1714) + " instead of " + money100(rev) + ". That range comes from one hospital's older data (Pines et al., 2011)." : "";
   $("occnote").textContent = oc >= 90 ? "Your inpatient occupancy of " + fmt(oc, 0) + "% is at or above the level where boarding usually gets worse. Treat the boarding results as likely understated." : "";
 }
 const FIPS_ST = {"01":"AL","02":"AK","04":"AZ","05":"AR","06":"CA","08":"CO","09":"CT","10":"DE","11":"DC","12":"FL","13":"GA","15":"HI","16":"ID","17":"IL","18":"IN","19":"IA","20":"KS","21":"KY","22":"LA","23":"ME","24":"MD","25":"MA","26":"MI","27":"MN","28":"MS","29":"MO","30":"MT","31":"NE","32":"NV","33":"NH","34":"NJ","35":"NM","36":"NY","37":"NC","38":"ND","39":"OH","40":"OK","41":"OR","42":"PA","44":"RI","45":"SC","46":"SD","47":"TN","48":"TX","49":"UT","50":"VT","51":"VA","53":"WA","54":"WV","55":"WI","56":"WY"};
