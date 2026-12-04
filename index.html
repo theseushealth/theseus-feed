@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Local ED Outlook</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Libre+Franklin:wght@700&display=swap" rel="stylesheet">
+<style>
+/* Layout: one column; ZIP lookup, 6-week look-back, next weeks, what-if calculator. */
+:root{--bg:#FFFFFF;--surface:#FFFFFF;--ink:#22252A;--head:#22384F;--muted:#5B6470;--line:#E3E7EC;--accent:#1D6FF2;--up:#A8410A;--down:#1B6B3D;--font:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}html,body{margin:0}body{background:var(--bg);color:var(--ink);font:400 16px/1.55 var(--font);padding:24px 16px 56px}
+.wrap{max-width:920px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+h1,h2,h3{text-wrap:balance;margin:0;font-weight:700;line-height:1.2;font-family:"Libre Franklin",var(--font);color:var(--head)}h1{font-size:28px}h2{font-size:20px}h3{font-size:15px}
+p{margin:0}.muted{color:var(--muted)}.small{font-size:13px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header id="top">
+<style>
+#top{display:flex;flex-direction:column;gap:14px}
+#top .tag{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.zip{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+.zip label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:500}
+.zip input{font:inherit;font-size:18px;width:140px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font-variant-numeric:tabular-nums}
+button{font:inherit;font-weight:600;font-size:15px;padding:10px 16px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer}
+button.ghost{background:transparent;color:var(--accent)}
+#zipmsg{min-height:22px;font-size:14px}
+.note{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:12px 14px;font-size:14px}
+</style>
+<div class="tag">Preview with sample data</div>
+<h1>What is coming into your emergency department?</h1>
+<p class="muted">Enter an emergency department ZIP code to see six weeks of local respiratory illness and wastewater signals, last year's coming weeks for reference, then test what-if scenarios on your own numbers.</p>
+<form class="zip" id="zipform" novalidate>
+<label for="zip">Emergency department ZIP code<input id="zip" inputmode="numeric" maxlength="5" autocomplete="postal-code" value="40202"></label>
+<button type="submit">Show local signals</button>
+</form>
+<div id="zipmsg" role="status" aria-live="polite"></div>
+<p class="note"><strong>How to read this page.</strong> The charts show what public data reports. The outlook is context, not a prediction of your visit counts. The scenarios use numbers you choose.</p>
+</header>
+
+<main id="signals" style="display:contents">
+
+<section id="back">
+<style>
+#back{display:flex;flex-direction:column;gap:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.card .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.big{font-size:30px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1}
+.chip{font-size:12px;font-weight:600;border-radius:999px;padding:3px 10px;border:1px solid currentColor;white-space:nowrap}
+.chip.up{color:var(--up)}.chip.down{color:var(--down)}.chip.flat{color:var(--muted)}
+.why{font-size:13px;color:var(--muted)}
+svg.ch{width:100%;height:auto;display:block}
+.ch .grid line{stroke:var(--line)}.ch text{fill:var(--muted);font:11px var(--font)}
+.ch .now{fill:none;stroke:var(--accent);stroke-width:2.5}.ch .prev{fill:none;stroke:var(--muted);stroke-width:1.75;stroke-dasharray:4 4}
+.ch .dot{fill:var(--accent)}.ch .lab{fill:var(--ink);font-weight:600}
+.key{display:flex;gap:14px;font-size:12px;color:var(--muted)}.key i{display:inline-block;width:18px;border-top:2.5px solid var(--accent);vertical-align:middle;margin-right:5px}.key i.p{border-top:2px dashed var(--muted)}
+</style>
+<h2>Looking back: the last six weeks</h2>
+<p class="muted small" id="backnote"></p>
+<div class="grid" id="edcards"></div>
+<h3>Wastewater near you</h3>
+<div class="grid" id="wwcards"></div>
+</section>
+
+<section id="next">
+<style>
+#next{display:flex;flex-direction:column;gap:14px}
+</style>
+<h2>Looking ahead: the next few weeks</h2>
+<p class="muted small">What the data shows for the weeks ahead. Nothing here is a forecast of your visit counts. Use the what-if below to plan for a surge.</p>
+<div class="card tw"><h3>Same weeks last year</h3><p class="small muted" id="lynote"></p><table id="lytable"><thead></thead><tbody></tbody></table><p class="why">Last year's values are real past data for the same state, shown for reference. This year can differ a lot.</p></div>
+<div class="card"><h3>Where wastewater is heading</h3><ul class="wwdir" id="wwdir"></ul><p class="why">Virus in sewage often rises before emergency department visits do, so a rising level is an early heads-up. It is not a forecast, and weekly readings are noisy.</p></div>
+</section>
+
+</main>
+
+<section id="whatif">
+<style>
+#whatif{display:flex;flex-direction:column;gap:14px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fields label{display:flex;flex-direction:column;gap:3px;font-size:13px;font-weight:500}
+.fields input{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);width:100%;font-variant-numeric:tabular-nums}
+.presets{display:flex;gap:8px;flex-wrap:wrap}.presets button{font-size:14px;padding:7px 12px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}
+td.diff{font-weight:600}.tw{overflow-x:auto}
+.wwdir{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}.wwdir li{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.wwdir li:first-child{border-top:0}.wwdir .k{font-size:13px;color:var(--muted)}
+#err{color:var(--up);font-size:14px;min-height:20px}
+</style>
+<h2>What if? Test a surge on your numbers</h2>
+<p class="muted">Start with your own annual figures, then describe a stretch of weeks where volume runs above normal. The outputs use the same per-patient assumptions as the cost-of-waiting calculator on the Theseus site.</p>
+<div class="cols">
+<div class="card"><h3>Your department, in a normal week</h3>
+<div class="fields">
+<label for="visits">Annual ED visits<input id="visits" type="number" min="1" step="any" value="50000"></label>
+<label for="lwbs">Leave without being seen, %<input id="lwbs" type="number" min="0" max="100" step="any" value="2.27"></label>
+<label for="admit">Admitted, % of visits<input id="admit" type="number" min="0" max="100" step="any" value="11.5"></label>
+<label for="bhrs">Boarding, hours per admit<input id="bhrs" type="number" min="0" step="any" value="2.9"></label>
+<label for="occ">Inpatient bed occupancy, %<input id="occ" type="number" min="0" max="100" step="any" value="88"></label>
+<label for="beds">ED treatment beds<input id="beds" type="number" min="1" step="1" value="32"></label>
+</div></div>
+<div class="card"><h3>The scenario</h3>
+<div class="fields">
+<label for="surge">Extra visits, %<input id="surge" type="number" min="0" step="any" value="20"></label>
+<label for="weeks">For how many weeks<input id="weeks" type="number" min="1" max="52" step="1" value="4"></label>
+<label for="lwbsS">Leave unseen during surge, %<input id="lwbsS" type="number" min="0" max="100" step="any" value="3"></label>
+<label for="bhrsS">Boarding hours during surge<input id="bhrsS" type="number" min="0" step="any" value="3.5"></label>
+</div>
+<div class="presets" role="group" aria-label="Example scenarios">
+<button type="button" class="ghost" data-p="10,6,2.5,3.1">Mild season</button>
+<button type="button" class="ghost" data-p="25,6,3.5,3.6">Heavy flu season</button>
+<button type="button" class="ghost" data-p="10,1,2.8,3.2">Holiday week (example)</button>
+</div>
+<p class="why">Presets are example scenarios, not predictions. The holiday example uses 10% more visits for one week, inside the 5% to 15% that ED clinicians report. Measured data on holiday effects is limited, so edit it to fit your own history.</p></div>
+</div>
+<div id="err" role="alert"></div>
+<div class="card tw"><table id="out"><thead><tr><th>Over the scenario weeks</th><th>Normal</th><th>Scenario</th><th>Difference</th></tr></thead><tbody></tbody></table></div>
+<p class="why" id="occnote"></p>
+<div class="card"><h3>How this is calculated</h3>
+<p class="why"><b>From your numbers:</b> extra admissions are extra visits times your admitted share, and boarding hours are admissions times your boarding hours per admit. Visits per bed per day is annual visits divided by 365 and by your ED treatment beds.</p>
+<p class="why"><b>Assumptions you can edit:</b> the leave-unseen rate and boarding hours during the surge. The defaults are rough placeholders, not measured for your department.</p>
+<p class="why"><b>Rule of thumb:</b> when inpatient occupancy is around 90% or higher, admitted patients tend to wait longer in the ED. That is a general guide, not a measurement for your hospital.</p>
+<p class="why"><b>Not modeled:</b> staffing, discharge timing and day-to-day swings. Results follow from your inputs and are not a prediction.</p></div>
+<p class="why">Per-patient figures: $685 of ED visit revenue per patient who leaves unseen (range $478 to $1,714 including downstream admissions), and $33 to $36 of excess cost per boarding hour. Volume is assumed even across weeks. Seasonal patterns, staffing changes and your own mix are not modeled.</p>
+</section>
+
+<footer class="small muted">
+<p id="foot"></p>
+<p>Sources: CDC National Syndromic Surveillance Program, CDC National Wastewater Surveillance System. Values are statewide for emergency department shares and local sewersheds for wastewater. Public data is revised after release.</p>
+</footer>
+
+</div>
+<script>window.THESEUS_FEED_BASE = "./";</script>
+<script>
+const SAMPLE = {"asOf":"2026-12-03","place":"Louisville, KY (Jefferson County)","weeks":["2026-10-24","2026-10-31","2026-11-07","2026-11-14","2026-11-21","2026-11-28"],"ed":{"ari":{"now":[12.83,14.0,15.27,15.87,17.55,18.35],"lastYear":[11.09,11.71,12.26,13.45,13.26,14.75]},"influenza":{"now":[1.33,2.04,2.33,2.6,3.46,4.84],"lastYear":[0.12,0.15,0.21,0.28,0.46,0.89]},"covid_19":{"now":[0.49,0.65,0.85,1.01,1.23,1.48],"lastYear":[0.34,0.39,0.43,0.53,0.53,0.66]},"rsv":{"now":[0.12,0.13,0.19,0.2,0.3,0.34],"lastYear":[0.08,0.06,0.11,0.13,0.2,0.27]}},"wwWeeks":["2026-10-11","2026-10-18","2026-10-25","2026-11-01","2026-11-08","2026-11-15"],"ww":{"covid_19":[4.28,2.99,3.45,10.04,4.4,4.08],"influenza":[7.43,8.57,10.07,10.11,4.53,6.1],"rsv":[2.43,1.0,1.88,2.75,3.07,1.42]}};
+let D = SAMPLE, BUNDLE = null;
+const $ = id => document.getElementById(id);
+const md = s => new Date(s + "T12:00:00").toLocaleDateString("en-US", {month:"short", day:"numeric"});
+const wd = s => new Date(s + "T12:00:00").toLocaleDateString("en-US", {weekday:"short"});
+const lastIdx = a => { let i = a.length - 1; while (i >= 0 && a[i] == null) i--; return i; };
+const avg = a => { const v = a.filter(x => x != null); return v.length ? v.reduce((s, x) => s + x, 0) / v.length : null; };
+function dir(a, b){ if (a == null || !b) return ["flat","Steady"]; const r = a / b - 1; return r > .15 ? ["up","Rising"] : r < -.15 ? ["down","Falling"] : ["flat","Steady"]; }
+function chart(labels, series, dec){
+  const W = 360, H = 170, L = 8, R = 46, T = 14, B = 26, n = labels.length;
+  const all = series.flatMap(s => s.vals).filter(v => v != null);
+  if (!all.length) return "";
+  const top = Math.max(...all, 0.01) * 1.18;
+  const x = i => L + i * (W - L - R) / (n - 1), y = v => T + (1 - v / top) * (H - T - B);
+  let g = "";
+  for (let k = 0; k <= 3; k++){ const yy = T + k * (H - T - B) / 3; g += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}"/>`; }
+  let p = "";
+  series.forEach(s => {
+    const pts = s.vals.map((v, i) => v == null ? null : `${x(i).toFixed(1)},${y(v).toFixed(1)}`).filter(Boolean).join(" ");
+    if (pts) p += `<polyline class="${s.cls}" points="${pts}"/>`;
+  });
+  const cur = series[0], last = lastIdx(cur.vals);
+  if (last >= 0) p += `<circle class="dot" r="4" cx="${x(last)}" cy="${y(cur.vals[last])}"/><text class="lab" x="${x(last) + 8}" y="${y(cur.vals[last]) + 4}">${cur.vals[last].toFixed(dec)}</text>`;
+  let xl = ""; [0, 2, 4, 5].forEach(i => xl += `<text x="${x(i)}" y="${H - 6}" text-anchor="${i == 0 ? "start" : i == n - 1 ? "end" : "middle"}">${md(labels[i])}</text>`);
+  return `<svg class="ch" viewBox="0 0 ${W} ${H}" role="img" aria-label="Line chart, ${labels.length} weeks"><g class="grid">${g}</g>${p}${xl}</svg>`;
+}
+const ED = [
+  ["ari","Respiratory illness","All acute respiratory illness. When it climbs, waiting rooms fill, and many of these patients need isolation rooms and tests.",1],
+  ["influenza","Influenza","Flu visits rise fast and bring older and high-risk patients, which means more admissions and longer boarding.",2],
+  ["covid_19","COVID-19","COVID visits are smaller in number but need testing, isolation and, for some, admission.",2],
+  ["rsv","RSV","RSV mainly sends infants and older adults, and children's departments feel it first.",2]
+];
+const WW = [["covid_19","COVID-19 in wastewater","Virus shed in sewage shows up days before clinic and ED visits."],["influenza","Influenza A in wastewater","A rise here often comes before more flu patients arrive."],["rsv","RSV in wastewater","Wastewater picks up RSV spread, including cases that never reach a clinic."]];
+function render(){
+  $("backnote").textContent = "Share of all emergency department visits in " + D.stateName + " (statewide) that were for each illness, by week ending " + md(D.weeks[D.weeks.length - 1]) + ". The dashed line is the same weeks last year.";
+  $("edcards").innerHTML = ED.map(([k, name, why, dec]) => {
+    const e = D.ed[k], now = e.now, ly = e.lastYear, li = lastIdx(now);
+    if (li < 0) return `<article class="card"><h3>${name}</h3><p class="why">No recent data reported for this state.</p></article>`;
+    const [c, t] = dir(now[li], now[li - 3]), vs = ly[li] ? Math.round((now[li] / ly[li] - 1) * 100) : null;
+    return `<article class="card"><div class="top"><h3>${name}</h3><span class="chip ${c}">${t}</span></div><div class="big">${now[li].toFixed(dec)}%</div><p class="small muted">${vs == null ? "" : (vs >= 0 ? vs + "% above" : Math.abs(vs) + "% below") + " the same week last year"}</p>${chart(D.weeks, [{vals: now, cls: "now"}, {vals: ly, cls: "prev"}], dec)}<div class="key"><span><i></i>This year</span><span><i class="p"></i>Last year</span></div><p class="why">${why}</p></article>`;
+  }).join("");
+  $("wwcards").innerHTML = WW.map(([k, name, why]) => {
+    const v = D.ww[k];
+    if (!v) return `<article class="card"><h3>${name}</h3><p class="why">No wastewater sampling reported for this area.</p></article>`;
+    const [c, t] = dur(v), sc = D.wwScope && D.wwScope[k] == "state" ? " No sampling site reported for this county, so this is the statewide level." : "";
+    return `<article class="card"><div class="top"><h3>${name}</h3><span class="chip ${c}">${t}</span></div>${chart(D.wwWeeks, [{vals: v, cls: "now"}], 1)}<p class="why">${why} Weeks ending ${md(D.wwWeeks[0])} to ${md(D.wwWeeks[5])}. Higher means more virus.${sc}</p></article>`;
+  }).join("");
+  renderAhead();
+  $("foot").textContent = "Data as of " + md(D.asOf) + ". Emergency department data runs through " + md(D.weeks[5]) + "; wastewater through " + md(D.wwWeeks[5]) + ". Both are published with a delay.";
+}
+function dur(v){
+  const x = v.filter(q => q != null); if (x.length < 3) return ["flat", "Not enough data"];
+  const sg = i => { const r = x[i] / x[i - 1] - 1; return r > .05 ? 1 : r < -.05 ? -1 : 0; };
+  const last = sg(x.length - 1); if (!last) return ["flat", "Steady"];
+  let n = 0; for (let i = x.length - 1; i > 0 && sg(i) == last; i--) n++;
+  return [last > 0 ? "up" : "down", (last > 0 ? "Rising " : "Falling ") + n + (n == 1 ? " wk" : " wks")];
+}
+function renderAhead(){
+  const names = {ari: "Respiratory illness", influenza: "Influenza", covid_19: "COVID-19", rsv: "RSV"};
+  const keys = ED.map(r => r[0]), ahead = keys.map(k => D.ed[k] && D.ed[k].lastYearAhead), have = ahead.every(a => a && a.some(x => x != null));
+  const wkEnds = [1, 2, 3, 4].map(k => { const d = new Date(D.weeks[D.weeks.length - 1] + "T12:00:00"); d.setDate(d.getDate() + 7 * k); return d.toISOString().slice(0, 10); });
+  $("lynote").textContent = have ? "Share of " + D.stateName + " emergency department visits in the coming weeks of last year, for reference. Past data, not a prediction." : "";
+  $("lytable").style.display = have ? "" : "none";
+  if (have){
+    document.querySelector("#lytable thead").innerHTML = "<tr><th>Illness</th>" + wkEnds.map(e => "<th>Week ending " + md(e) + "</th>").join("") + "</tr>";
+    document.querySelector("#lytable tbody").innerHTML = keys.map((k, i) => "<tr><td>" + (names[k] || k) + "</td>" + ahead[i].map(v => "<td>" + (v == null ? "n/a" : v.toFixed(k == "ari" ? 1 : 2) + "%") + "</td>").join("") + "</tr>").join("");
+  } else $("lynote").textContent = "Last year's coming weeks are not loaded for this area yet.";
+  $("wwdir").innerHTML = WW.map(([k, name]) => { const v = D.ww[k]; if (!v) return `<li><span>${name}</span><span class="k">No sampling reported</span></li>`; const [c, t] = dur(v); return `<li><span>${name}</span><span class="chip ${c}">${t}</span></li>`; }).join("");
+}
+const fmt = (v, d = 0) => v.toLocaleString("en-US", {maximumFractionDigits: d, minimumFractionDigits: d});
+const usd = v => "$" + fmt(Math.round(v));
+function calc(){
+  const n = id => parseFloat($(id).value), ids = ["visits","lwbs","admit","bhrs","occ","beds","surge","weeks","lwbsS","bhrsS"], vals = ids.map(n);
+  const bad = ids.find((id, i) => !isFinite(vals[i]) || vals[i] < 0 || (id == "visits" || id == "weeks" || id == "beds") && vals[i] < 1 || (id == "lwbs" || id == "admit" || id == "lwbsS" || id == "occ") && vals[i] > 100);
+  $("err").textContent = bad ? "Check the " + document.querySelector('label[for="' + bad + '"]').firstChild.textContent.toLowerCase() + " field: enter a valid positive number." : "";
+  if (bad) return;
+  const [v, l, a, h, oc, bd, x, w, ls, hs] = vals, wk = v / 52 * w;
+  const N = {visits: wk, adm: wk * a / 100, perBed: v / 365 / bd, lwbs: wk * l / 100, bh: wk * a / 100 * h}, S = {visits: wk * (1 + x / 100), adm: wk * (1 + x / 100) * a / 100, perBed: v / 365 / bd * (1 + x / 100), lwbs: wk * (1 + x / 100) * ls / 100, bh: wk * (1 + x / 100) * a / 100 * hs};
+  const rows = [
+    ["ED visits", f => fmt(f.visits)],
+    ["Admissions", f => fmt(f.adm)],
+    ["ED visits per bed per day", f => fmt(f.perBed, 1)],
+    ["Patients leaving unseen", f => fmt(f.lwbs)],
+    ["Boarding hours", f => fmt(f.bh)],
+    ["Boarding bed-days", f => fmt(f.bh / 24, 1)],
+    ["Revenue tied to those who leave", f => usd(f.lwbs * 685)],
+    ["Excess boarding cost (low to high)", f => usd(f.bh * 33) + " to " + usd(f.bh * 36)]
+  ];
+  const dif = (k, s, nrm) => {
+    if (k == 6) return "+" + usd(s.lwbs * 685 - nrm.lwbs * 685);
+    if (k == 7) return "+" + usd(s.bh * 33 - nrm.bh * 33) + " to +" + usd(s.bh * 36 - nrm.bh * 36);
+    const f = [0, 0, 1, 0, 0, 1][k], q = [1, 1, 1, 1, 1, 1 / 24][k], key = ["visits", "adm", "perBed", "lwbs", "bh", "bh"][k], d = (s[key] - nrm[key]) * q;
+    return (d >= 0 ? "+" : "") + fmt(d, f);
+  };
+  $("occnote").textContent = oc >= 90 ? "Your inpatient occupancy of " + fmt(oc, 0) + "% is at or above the level where boarding usually gets worse. Treat the boarding results as likely understated." : "";
+  document.querySelector("#out tbody").innerHTML = rows.map(([name, f], k) => `<tr><td>${name}</td><td>${f(N)}</td><td>${f(S)}</td><td class="diff">${dif(k, S, N)}</td></tr>`).join("");
+}
+const FIPS_ST = {"01":"AL","02":"AK","04":"AZ","05":"AR","06":"CA","08":"CO","09":"CT","10":"DE","11":"DC","12":"FL","13":"GA","15":"HI","16":"ID","17":"IL","18":"IN","19":"IA","20":"KS","21":"KY","22":"LA","23":"ME","24":"MD","25":"MA","26":"MI","27":"MN","28":"MS","29":"MO","30":"MT","31":"NE","32":"NV","33":"NH","34":"NJ","35":"NM","36":"NY","37":"NC","38":"ND","39":"OH","40":"OK","41":"OR","42":"PA","44":"RI","45":"SC","46":"SD","47":"TN","48":"TX","49":"UT","50":"VT","51":"VA","53":"WA","54":"WV","55":"WI","56":"WY"};
+const FEED_BASE = window.THESEUS_FEED_BASE || "";
+function fromParts(c, code, st, index){
+  const cy = st && st.counties[c];
+  if (!cy) return null;
+  return {place: cy.name + ", " + code, stateName: st.name, asOf: index.asOf, weeks: st.weeks, wwWeeks: st.wwWeeks, ed: st.ed, ww: cy.series, wwScope: cy.scope};
+}
+function fromBundle(z){
+  const c = BUNDLE.zips[z.slice(0, 3)] && BUNDLE.zips[z.slice(0, 3)][z];
+  if (!c) return null;
+  const code = Object.keys(BUNDLE.states).find(k => BUNDLE.states[k].counties[c]);
+  return code ? fromParts(c, code, BUNDLE.states[code], BUNDLE.index) : null;
+}
+async function getJson(path){ const r = await fetch(FEED_BASE + path); if (!r.ok) throw new Error(path); return r.json(); }
+async function fromFeed(z){
+  const m = await getJson("zip/" + z.slice(0, 3) + ".json"), c = m[z];
+  if (!c) return null;
+  const code = FIPS_ST[c.slice(0, 2)];
+  if (!code) return null;
+  const [st, index] = await Promise.all([getJson("state/" + code + ".json"), getJson("index.json")]);
+  return fromParts(c, code, st, index);
+}
+let seq = 0;
+async function setZipFeed(z){
+  const me = ++seq;
+  if (!/^\d{5}$/.test(z)){ $("zipmsg").textContent = "Enter a five-digit ZIP code. The what-if calculator below works for any department."; $("signals").style.display = "none"; return; }
+  $("zipmsg").textContent = "Loading local signals...";
+  let d = null, msg;
+  try { d = await fromFeed(z); msg = d ? "Showing " + d.place + "." : "That ZIP code is not in the data. Check it and try again."; }
+  catch (e) { msg = "The local data could not be loaded right now. Try again in a minute."; }
+  if (me != seq) return;
+  $("zipmsg").textContent = msg + (d ? "" : " The what-if calculator below works for any department.");
+  $("signals").style.display = d ? "contents" : "none";
+  if (d){ D = d; render(); }
+}
+function setZip(z){
+  const ok = /^\d{5}$/.test(z);
+  let d = null, msg;
+  if (!ok) msg = "Enter a five-digit ZIP code.";
+  else if (BUNDLE){ d = fromBundle(z); msg = d ? "Showing " + d.place + "." : "That ZIP code is not in the data. Check it and try again."; }
+  else if (z.startsWith("402")){ d = Object.assign({stateName: "Kentucky"}, SAMPLE); msg = "Showing " + SAMPLE.place + ". Only Louisville-area ZIP codes (402xx) are loaded in this preview."; }
+  else msg = "Only Louisville-area ZIP codes (402xx) are loaded in this preview.";
+  $("zipmsg").textContent = msg + (d ? "" : " The what-if calculator below works for any department.");
+  $("signals").style.display = d ? "contents" : "none";
+  if (d){ D = d; render(); }
+}
+const go = z => FEED_BASE ? setZipFeed(z) : setZip(z);
+$("zipform").addEventListener("submit", e => { e.preventDefault(); go($("zip").value.trim()); });
+document.querySelectorAll("[data-p]").forEach(b => b.addEventListener("click", () => {
+  const p = b.dataset.p.split(","); ["surge","weeks","lwbsS","bhrsS"].forEach((id, i) => $(id).value = p[i]); calc();
+}));
+document.querySelectorAll("#whatif input").forEach(i => i.addEventListener("input", calc));
+if (FEED_BASE) document.querySelector("#top .tag").style.display = "none";
+calc(); go($("zip").value);
+if (!FEED_BASE) fetch("bundle.json").then(r => r.ok ? r.json() : null).then(b => { if (b && b.zips){ BUNDLE = b; setZip($("zip").value.trim()); } }).catch(() => {});
+try { const post = () => parent !== window && parent.postMessage({theseusHeight: document.documentElement.scrollHeight}, "*"); new ResizeObserver(post).observe(document.body); post(); } catch (e) {}
+</script>
+</body>
+</html>
