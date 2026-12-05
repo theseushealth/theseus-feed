@@ -218,6 +218,13 @@ function dur(v){
   return [last > 0 ? "up" : "down", (last > 0 ? "Rising " : "Falling ") + n + (n == 1 ? " wk" : " wks")];
 }
 const BANDS = {ari: [[.92,1.10],[.88,1.15],[.85,1.19],[.83,1.23]], other: [[.79,1.35],[.68,1.66],[.59,1.94],[.52,2.17]]};
+function relWeek(end){   // "This week", "Next week", "In 3 weeks", relative to today
+  const t = new Date(); t.setHours(0, 0, 0, 0);
+  const days = Math.round((new Date(end + "T12:00:00") - t) / 864e5);
+  if (days < 0) return "Last week";
+  const w = Math.floor(days / 7);
+  return w == 0 ? "This week" : w == 1 ? "Next week" : "In " + w + " weeks";
+}
 function renderAhead(){
   const names = {ari: "Respiratory illness", influenza: "Influenza", covid_19: "COVID-19", rsv: "RSV"};
   const keys = ED.map(r => r[0]);
@@ -234,8 +241,8 @@ function renderAhead(){
   const ok = rows.every(Boolean);
   $("lytable").style.display = ok ? "" : "none"; $("lywhy").style.display = ok ? "" : "none";
   if (ok){
-    $("lynote").textContent = "Share of " + D.stateName + " (statewide) Emergency Department visits. Each figure is this year's latest value moved the way it moved over the same weeks last year. The small numbers are the range where about 8 in 10 past outcomes landed. Latest week is the week ending " + mdy(D.weeks[D.weeks.length - 1]) + ".";
-    document.querySelector("#lytable thead").innerHTML = "<tr><th>Illness</th><th>Latest week</th>" + wkEnds.map(e => "<th>Week ending " + mdy(e) + "</th>").join("") + "<th>In four weeks</th></tr>";
+    $("lynote").textContent = "Share of " + D.stateName + " (statewide) Emergency Department visits. Each figure is this year's latest value moved the way it moved over the same weeks last year. The small numbers are the range where about 8 in 10 past outcomes landed. The first column is the newest week CDC has published. The columns after it are estimates, starting with the current week.";
+    document.querySelector("#lytable thead").innerHTML = "<tr><th>Illness</th><th>Latest CDC data<span class=\"muted small\" style=\"display:block;font-weight:400\">week ended " + mdy(D.weeks[D.weeks.length - 1]) + "</span></th>" + wkEnds.map(e => "<th>" + relWeek(e) + "<span class=\"muted small\" style=\"display:block;font-weight:400\">ends " + mdy(e) + "</span></th>").join("") + "<th>Direction by<span class=\"muted small\" style=\"display:block;font-weight:400\">" + mdy(wkEnds[3]) + "</span></th></tr>";
     document.querySelector("#lytable tbody").innerHTML = rows.map(r => {
       const c4 = r.cells[3].mid / r.p - 1, [cl, t] = c4 > .1 ? ["up", "Likely higher"] : c4 < -.1 ? ["down", "Likely lower"] : ["flat", "About the same"];
       return "<tr><td>" + names[r.k] + "</td><td><b>" + r.p.toFixed(r.dec) + "%</b></td>" + r.cells.map(c => "<td><b>" + c.mid.toFixed(r.dec) + "%</b><span class=\"rg\">" + c.lo.toFixed(r.dec) + " to " + c.hi.toFixed(r.dec) + "</span></td>").join("") + "<td><span class=\"chip " + cl + "\">" + t + "</span></td></tr>";
