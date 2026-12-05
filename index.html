@@ -80,6 +80,7 @@ svg.ch{width:100%;height:auto;display:block}
 <p class="muted small">A rough outlook built from last year's pattern, plus which way wastewater is heading. It is context for planning, not a forecast of your own visit counts. Use the what-if below to plan for a surge.</p>
 <p class="muted small">Respiratory surges bring more admissions and longer boarding, and boarding over 4 hours counts against a hospital on CMS's Emergency Care Access &amp; Timeliness measure.</p>
 <div class="card tw"><h3>Rough outlook: the next four weeks</h3><p class="small muted" id="lynote"></p><table id="lytable"><thead></thead><tbody></tbody></table><p class="why" id="lywhy"></p></div>
+<div class="card" id="edimp" style="display:none"><h3>What this could mean for an Emergency Department</h3><p id="edimpt"></p><p><button type="button" class="ghost" id="edimpb">Try it in the what-if below</button></p><p class="why" id="edimpw"></p></div>
 <div class="card"><h3>Where wastewater is heading</h3><ul class="wwdir" id="wwdir"></ul><p class="why">Virus in sewage often rises before Emergency Department visits do, so a rising level is an early heads-up. It is not a forecast, and weekly readings are noisy.</p></div>
 </section>
 
@@ -115,9 +116,9 @@ td .sub{display:block;font-size:12px;color:var(--muted);font-weight:400;margin-t
 <div class="fields">
 <label for="visits">Annual ED visits<input id="visits" type="number" min="1" step="any" value="50000"></label>
 <label for="lwbs">Leave without being seen, %<input id="lwbs" type="number" min="0" max="100" step="any" value="2.27"></label>
-<label for="admit">Admitted, % of visits<input id="admit" type="number" min="0" max="100" step="any" value="11.5"></label>
+<label for="admit">Admitted, % of visits<input id="admit" type="number" min="0" max="100" step="any" value="19"></label>
 <label for="bhrs">Boarding, hours per admit<input id="bhrs" type="number" min="0" step="any" value="2.9"></label>
-<label for="occ">Inpatient bed occupancy, %<input id="occ" type="number" min="0" max="100" step="any" value="88"></label>
+<label for="occ">Inpatient bed occupancy, %<input id="occ" type="number" min="0" max="100" step="any" value="75"></label>
 <label for="beds">ED treatment beds<input id="beds" type="number" min="1" step="1" value="32"></label>
 </div></div>
 <div class="card"><h3>The scenario</h3>
@@ -126,11 +127,12 @@ td .sub{display:block;font-size:12px;color:var(--muted);font-weight:400;margin-t
 <label for="weeks">For how many weeks<input id="weeks" type="number" min="1" max="52" step="1" value="2"></label>
 <label for="lwbsS">Leave unseen during surge, %<input id="lwbsS" type="number" min="0" max="100" step="any" value="3"></label>
 <label for="bhrsS">Boarding hours during surge<input id="bhrsS" type="number" min="0" step="any" value="3.5"></label>
+<label for="admx">Extra patients admitted, times the usual rate<input id="admx" type="number" min="0" step="any" value="1.6"></label>
 </div>
 <div class="presets" role="group" aria-label="Example scenarios">
-<button type="button" class="ghost" data-p="10,1,2.8,3.2">Holiday week: +10% for 1 week</button>
-<button type="button" class="ghost" data-p="15,2,3,3.5">Busy flu stretch: +15% for 2 weeks</button>
-<button type="button" class="ghost" data-p="25,4,3.5,3.6">Severe stretch: +25% for 4 weeks</button>
+<button type="button" class="ghost" data-p="10,1,2.8,3.2,1">Holiday week: +10% for 1 week</button>
+<button type="button" class="ghost" data-p="15,2,3,3.5,1.6">Busy flu stretch: +15% for 2 weeks</button>
+<button type="button" class="ghost" data-p="25,4,3.5,3.6,1.6">Severe stretch: +25% for 4 weeks</button>
 </div>
 <p class="why">Presets are example scenarios, not predictions. The holiday example sits inside the 5% to 15% that ED clinicians report, and measured data on holiday effects is limited. The severe stretch is a stress test, not a likely case. Edit any number to fit your own history.</p></div>
 </div>
@@ -148,7 +150,7 @@ td .sub{display:block;font-size:12px;color:var(--muted);font-weight:400;margin-t
 
 <footer class="small muted">
 <details class="fold plain"><summary>Sources and notes</summary>
-<p class="why">The total adds the revenue tied to patients who leave and the excess boarding cost. It is revenue and cost, not profit margin: your margin on that revenue depends on your own costs. Per-patient figures: $685 of ED visit revenue per patient who leaves unseen (range $478 to $1,714 including downstream admissions), and $33 to $36 of excess cost per boarding hour. Volume is assumed even across weeks. Seasonal patterns, staffing changes and your own mix are not modeled.</p>
+<p class="why">The total adds the revenue tied to patients who leave and the excess boarding cost. It is revenue and cost, not profit margin: your margin on that revenue depends on your own costs. Per-patient figures, in 2026 dollars: $833 of ED visit revenue per patient who leaves unseen (range $810 to $2,903 including downstream admissions), and $39 to $52 of excess cost per boarding hour. The admitted share starts at 19%, the figure for EDs with 40,000 or more visits; under 40,000 visits it is about 11.5%. The ECAT row counts patients who leave unseen plus admitted patients boarding over 4 hours, so it is a floor. Volume is assumed even across weeks. Respiratory surges bring sicker patients: extra flu-season visits are admitted about 1.6 times as often as other visits (AHRQ HCUP), so the flu presets use 1.6; the holiday preset uses 1. Seasonal patterns, staffing changes and your own mix are not otherwise modeled.</p>
 <p>Sources: CDC National Syndromic Surveillance Program, CDC National Wastewater Surveillance System. Values are statewide for Emergency Department shares and local sewersheds for wastewater. Public data is revised after release.</p>
 </details>
 <p id="foot"></p>
@@ -248,23 +250,35 @@ function renderAhead(){
       const c4 = r.cells[3].mid / r.p - 1, [cl, t] = c4 > .1 ? ["up", "Likely rising"] : c4 < -.1 ? ["down", "Likely falling"] : ["flat", "About flat"];
       return "<tr><td>" + names[r.k] + "</td><td><b>" + r.p.toFixed(r.dec) + "%</b></td>" + r.cells.map(c => "<td><b>" + c.mid.toFixed(r.dec) + "%</b><span class=\"rg\">" + c.lo.toFixed(r.dec) + " to " + c.hi.toFixed(r.dec) + "</span></td>").join("") + "<td><span class=\"chip " + cl + "\">" + t + "</span></td></tr>";
     }).join("");
+    const ar = rows.find(r => r.k == "ari"), vch = s => (100 - ar.p) / (100 - s) - 1;
+    if (ar){
+      const v = vch(ar.cells[3].mid), vlo = vch(ar.cells[3].lo), vhi = vch(ar.cells[3].hi), pc = x => Math.round(Math.abs(x) * 100) + "%", mf = x => (x >= 0 ? "more" : "fewer");
+      $("edimp").style.display = "";
+      $("edimpt").innerHTML = Math.abs(v) < 0.02 ? "If respiratory illness follows this outlook, a typical " + D.stateName + " Emergency Department would see about the same number of visits in 3 weeks as in the latest week." :
+        "If respiratory illness follows this outlook, a typical " + D.stateName + " Emergency Department would see about <b>" + pc(v) + " " + mf(v) + " visits</b> in 3 weeks than in the latest week (range " + Math.round(vlo * 100) + "% to " + Math.round(vhi * 100) + "%), about <b>" + pc(1.62 * v) + " " + mf(v) + " admissions</b>, and boarding about <b>" + pc(2 * v) + " " + (v >= 0 ? "longer" : "shorter") + "</b>." + (v > 0 ? " Longer boarding also means more visits that fail CMS's Emergency Care Access &amp; Timeliness measure." : "");
+      $("edimpb").style.display = v > 0.02 ? "" : "none";
+      $("edimpb").onclick = () => { $("surge").value = Math.round(v * 100); $("weeks").value = 3; $("admx").value = 1.6; $("bhrsS").value = (parseFloat($("bhrs").value) * (1 + 2 * v)).toFixed(1); calc(); $("whatif").scrollIntoView({behavior: "smooth"}); };
+      $("edimpw").textContent = "How this is worked out: other visits are assumed steady, so a rising respiratory share means more visits in total. Respiratory visits are admitted about 1.6 times as often as other visits (21.5% versus 13.3%, AHRQ HCUP), and boarding rises about twice as fast as visits in winter peaks (Janke et al., Health Affairs, 2025). These are statewide estimates, not your own counts.";
+    }
     $("lywhy").textContent = "Accuracy: we tested this method on the last two winters of data for every state. On average its error was about 15% lower than assuming nothing changes, and it picked the right direction about 80% of the time. It is least reliable in January, when the timing of the season's peak varies from year to year. The ranges get wider the further ahead you look. These figures describe statewide illness, not your own visit counts.";
-  } else $("lynote").textContent = "The outlook is not available for this area yet.";
+  } else { $("lynote").textContent = "The outlook is not available for this area yet."; $("edimp").style.display = "none"; }
   $("wwdir").innerHTML = WW.map(([k, name]) => { const v = D.ww[k]; if (!v) return `<li><span>${name}</span><span class="k">No sampling reported</span></li>`; const [c, t] = dur(v); return `<li><span>${name}</span><span class="chip ${c}">${t}</span></li>`; }).join("");
 }
 const fmt = (v, d = 0) => v.toLocaleString("en-US", {maximumFractionDigits: d, minimumFractionDigits: d});
 const usd = v => "$" + fmt(Math.round(v));
+function phi(z){var t=1/(1+0.2316419*Math.abs(z)),d=0.3989423*Math.exp(-z*z/2),q=d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-q:q;}
 const money = v => (v < 0 ? "\u2212" : "") + "$" + fmt(Math.round(Math.abs(v)));
 const money100 = v => (v < 0 ? "\u2212" : "") + "$" + fmt(Math.round(Math.abs(v) / 100) * 100);
 const more = (d, dec = 0) => d == 0 ? "no change" : fmt(Math.abs(d), dec) + (d > 0 ? " more" : " fewer");
 function calc(){
-  const n = id => parseFloat($(id).value), ids = ["visits","lwbs","admit","bhrs","occ","beds","surge","weeks","lwbsS","bhrsS"], vals = ids.map(n);
+  const n = id => parseFloat($(id).value), ids = ["visits","lwbs","admit","bhrs","occ","beds","surge","weeks","lwbsS","bhrsS","admx"], vals = ids.map(n);
   const bad = ids.find((id, i) => !isFinite(vals[i]) || vals[i] < 0 || (id == "visits" || id == "weeks" || id == "beds") && vals[i] < 1 || (id == "lwbs" || id == "admit" || id == "lwbsS" || id == "occ") && vals[i] > 100);
   $("err").textContent = bad ? "Check the " + document.querySelector('label[for="' + bad + '"]').firstChild.textContent.toLowerCase() + " field: enter a valid positive number." : "";
   if (bad) return;
-  const [v, l, a, h, oc, bd, x, w, ls, hs] = vals, wk = v / 52 * w, k = 1 + x / 100;
-  const N = {visits: wk, adm: wk * a / 100, perBed: v / 365 / bd, lwbs: wk * l / 100, bh: wk * a / 100 * h};
-  const S = {visits: wk * k, adm: wk * k * a / 100, perBed: v / 365 / bd * k, lwbs: wk * k * ls / 100, bh: wk * k * a / 100 * hs};
+  const [v, l, a, h, oc, bd, x, w, ls, hs, ax] = vals, wk = v / 52 * w, k = 1 + x / 100;
+  const o4 = hh => hh > 0 ? 1 - phi(Math.log(4 / hh) / 0.5) : 0;
+  const N = {visits: wk, adm: wk * a / 100, perBed: v / 365 / bd, lwbs: wk * l / 100, bh: wk * a / 100 * h}; N.ecat = N.lwbs + N.adm * o4(h);
+  const S = {visits: wk * k, adm: wk * a / 100 * (1 + ax * x / 100), perBed: v / 365 / bd * k, lwbs: wk * k * ls / 100, bh: wk * a / 100 * (1 + ax * x / 100) * hs}; S.ecat = S.lwbs + S.adm * o4(hs);
   const wl = w == 1 ? "week" : w + " weeks";
   $("t1h").textContent = "What changes over the " + wl;
   $("thN").textContent = (w == 1 ? "Normal week" : w + " normal weeks"); $("thS").textContent = (w == 1 ? "Scenario week" : w + " scenario weeks"); $("thC").textContent = "Change";
@@ -278,19 +292,20 @@ function calc(){
     row("Patients who leave before being seen", fmt(N.lwbs), fmt(S.lwbs), more(S.lwbs - N.lwbs)) +
     g("Crowding") +
     row("Patients per ED bed, per day", fmt(N.perBed, 1), fmt(S.perBed, 1), more(S.perBed - N.perBed, 1), "Annual visits divided by your ED beds") +
-    row("Hours admitted patients wait in the ED for a bed", fmt(N.bh), fmt(S.bh), more(S.bh - N.bh) + pct(S.bh, N.bh));
-  const dl = S.lwbs - N.lwbs, dh = S.bh - N.bh, rev = dl * 685, lo = dh * 33, hi = dh * 36, tl = rev + lo, th = rev + hi;
+    row("Hours admitted patients wait in the ED for a bed", fmt(N.bh), fmt(S.bh), more(S.bh - N.bh) + pct(S.bh, N.bh)) +
+    row("Visits that fail the CMS ECAT measure, at least", fmt(N.ecat), fmt(S.ecat), more(S.ecat - N.ecat), "Patients who leave unseen plus admitted patients boarding over 4 hours");
+  const dl = S.lwbs - N.lwbs, dh = S.bh - N.bh, rev = dl * 833, lo = dh * 39, hi = dh * 52, tl = rev + lo, th = rev + hi;
   $("hd").innerHTML = `<div><div class="lab">If this happens for ${w == 1 ? "1 week" : w + " weeks"}, it could cost about</div><div class="tot">${money100(tl)} to ${money100(th)}</div><div class="sub2">Lost revenue plus extra cost${w > 1 ? ". About " + money100((tl + th) / 2 / w) + " a week" : ""}.</div></div><div class="tiles"><div class="tile"><b>${more(S.visits - N.visits)}</b><span>patients come to your ED</span></div><div class="tile"><b>${more(dl)}</b><span>leave before being seen</span></div><div class="tile"><b>${more(dh)}</b><span>hours admitted patients wait for a bed</span></div></div>`;
   $("t2h").textContent = "What it could cost over the " + wl;
   $("rcpt").querySelector("tbody").innerHTML =
-    `<tr><td>${dl < 0 ? "Fewer" : "Extra"} patients who leave before being seen</td><td>${fmt(Math.abs(dl), 1)} patients</td><td>$685 each</td><td class="diff">${money100(rev)}</td></tr>` +
-    `<tr><td>${dh < 0 ? "Fewer" : "Extra"} hours admitted patients wait for a bed</td><td>${fmt(Math.abs(dh), 1)} hours</td><td>$33 to $36 an hour</td><td class="diff">${money100(lo)} to ${money100(hi)}</td></tr>` +
+    `<tr><td>${dl < 0 ? "Fewer" : "Extra"} patients who leave before being seen</td><td>${fmt(Math.abs(dl), 1)} patients</td><td>$833 each</td><td class="diff">${money100(rev)}</td></tr>` +
+    `<tr><td>${dh < 0 ? "Fewer" : "Extra"} hours admitted patients wait for a bed</td><td>${fmt(Math.abs(dh), 1)} hours</td><td>$39 to $52 an hour</td><td class="diff">${money100(lo)} to ${money100(hi)}</td></tr>` +
     `<tr class="tot"><td>Total cost of waiting over the ${wl}</td><td></td><td class="small muted">lost revenue plus extra cost</td><td class="diff">${money100(tl)} to ${money100(th)}</td></tr>` +
     (w > 1 ? `<tr><td class="small muted">Per week</td><td></td><td></td><td class="small muted">about ${money100((tl + th) / 2 / w)}</td></tr>` : "");
   const per = x > 0 ? (tl + th) / 2 / (x * w) : 0;
   $("rnote").textContent = per > 0 ? "Scale it yourself: each extra 1% of visits for one week is worth about " + money(Math.round(per / 10) * 10) + " under these settings." : "";
-  $("dsnote").textContent = dl > 0 ? "Counting downstream admissions, the lost revenue could be " + money100(dl * 478) + " to " + money100(dl * 1714) + " instead of " + money100(rev) + ". That range comes from one hospital's older data (Pines et al., 2011)." : "";
-  $("occnote").textContent = oc >= 90 ? "Your inpatient occupancy of " + fmt(oc, 0) + "% is at or above the level where boarding usually gets worse. Treat the boarding results as likely understated." : "";
+  $("dsnote").textContent = dl > 0 ? "Counting downstream admissions, the lost revenue could be " + money100(dl * 810) + " to " + money100(dl * 2903) + " instead of " + money100(rev) + ". That range comes from one hospital's older data (Pines et al., 2011)." : "";
+  $("occnote").textContent = oc >= 85 ? "Your inpatient occupancy of " + fmt(oc, 0) + "% is at or above the level where boarding usually gets worse. Treat the boarding results as likely understated." : "";
 }
 const FIPS_ST = {"01":"AL","02":"AK","04":"AZ","05":"AR","06":"CA","08":"CO","09":"CT","10":"DE","11":"DC","12":"FL","13":"GA","15":"HI","16":"ID","17":"IL","18":"IN","19":"IA","20":"KS","21":"KY","22":"LA","23":"ME","24":"MD","25":"MA","26":"MI","27":"MN","28":"MS","29":"MO","30":"MT","31":"NE","32":"NV","33":"NH","34":"NJ","35":"NM","36":"NY","37":"NC","38":"ND","39":"OH","40":"OK","41":"OR","42":"PA","44":"RI","45":"SC","46":"SD","47":"TN","48":"TX","49":"UT","50":"VT","51":"VA","53":"WA","54":"WV","55":"WI","56":"WY"};
 const FEED_BASE = window.THESEUS_FEED_BASE || "";
@@ -341,8 +356,9 @@ function setZip(z){
 const go = z => FEED_BASE ? setZipFeed(z) : setZip(z);
 $("zipform").addEventListener("submit", e => { e.preventDefault(); go($("zip").value.trim()); });
 document.querySelectorAll("[data-p]").forEach(b => b.addEventListener("click", () => {
-  const p = b.dataset.p.split(","); ["surge","weeks","lwbsS","bhrsS"].forEach((id, i) => $(id).value = p[i]); calc();
+  const p = b.dataset.p.split(","); ["surge","weeks","lwbsS","bhrsS","admx"].forEach((id, i) => $(id).value = p[i]); calc();
 }));
+let admTouched = false; $("admit").addEventListener("input", () => { admTouched = true; }); $("visits").addEventListener("input", () => { if (!admTouched) $("admit").value = parseFloat($("visits").value) >= 40000 ? 19 : 11.5; });
 document.querySelectorAll("#whatif input").forEach(i => i.addEventListener("input", calc));
 if (FEED_BASE) document.querySelector("#top .tag").style.display = "none";
 calc(); go($("zip").value);
