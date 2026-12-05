@@ -208,7 +208,7 @@ function render(){
     return `<article class="card"><div class="top"><h3>${name}</h3><span class="chip ${c}">${t}</span></div>${chart(D.wwWeeks, [{vals: v, cls: "now"}], 1)}<p class="why">${why} Weeks ending ${mdy(D.wwWeeks[0])} to ${mdy(D.wwWeeks[5])}. Higher means more virus.${sc}</p></article>`;
   }).join("");
   renderAhead();
-  $("foot").textContent = "Data as of " + mdy(D.asOf) + ". Emergency Department data runs through " + mdy(D.weeks[5]) + "; wastewater through " + mdy(D.wwWeeks[5]) + ". Both are published with a delay.";
+  $("foot").textContent = "Data as of " + mdy(D.asOf) + ". Emergency Department data runs through " + mdy(D.weeks[5]) + "; wastewater through " + mdy(D.wwWeeks[5]) + ". The data is refreshed every Saturday morning, after CDC's Friday release. Emergency Department visits run about a week behind, and wastewater two to three weeks behind, because sites report on different schedules.";
 }
 function dur(v){
   const x = v.filter(q => q != null); if (x.length < 3) return ["flat", "Not enough data"];
