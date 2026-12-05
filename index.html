@@ -228,6 +228,7 @@ function prefillOcc(){   // seed the calculator with the state's bed occupancy u
   el.value = Math.round(h.occ[li]);
   $("occsrc").textContent = "Pre-filled with " + D.stateName + "'s statewide figure for the week ending " + mdy(h.weeks[li]) + ". Replace it with your own hospital's number.";
   $("occsrc").style.display = "";
+  applyOcc();
   calc();
 }
 function renderLocal(){
@@ -348,7 +349,7 @@ function calc(){
   const per = x > 0 ? (tl + th) / 2 / (x * w) : 0;
   $("rnote").textContent = per > 0 ? "Scale it yourself: each extra 1% of visits for one week is worth about " + money(Math.round(per / 10) * 10) + " under these settings." : "";
   $("dsnote").textContent = dl > 0 ? "Counting downstream admissions, the lost revenue could be " + money100(dl * 478) + " to " + money100(dl * 1714) + " instead of " + money100(rev) + ". That range comes from one hospital's older data (Pines et al., 2011)." : "";
-  $("occnote").textContent = oc >= 90 ? "Your inpatient occupancy of " + fmt(oc, 0) + "% is at or above the level where boarding usually gets worse. Treat the boarding results as likely understated." : "";
+  $("occnote").textContent = (oc >= 85 && !$("bhrs").dataset.touched ? "At 85% or more full, boarding hours are set to 6.6, the published figure for crowded hospitals. Type your own boarding hours to override. " : "") + (oc >= 90 ? "Your inpatient occupancy of " + fmt(oc, 0) + "% is at or above the level where boarding usually gets worse. Treat the boarding results as likely understated." : "");
 }
 const FIPS_ST = {"01":"AL","02":"AK","04":"AZ","05":"AR","06":"CA","08":"CO","09":"CT","10":"DE","11":"DC","12":"FL","13":"GA","15":"HI","16":"ID","17":"IL","18":"IN","19":"IA","20":"KS","21":"KY","22":"LA","23":"ME","24":"MD","25":"MA","26":"MI","27":"MN","28":"MS","29":"MO","30":"MT","31":"NE","32":"NV","33":"NH","34":"NJ","35":"NM","36":"NY","37":"NC","38":"ND","39":"OH","40":"OK","41":"OR","42":"PA","44":"RI","45":"SC","46":"SD","47":"TN","48":"TX","49":"UT","50":"VT","51":"VA","53":"WA","54":"WV","55":"WI","56":"WY"};
 const FEED_BASE = window.THESEUS_FEED_BASE || "";
@@ -403,16 +404,18 @@ document.querySelectorAll("[data-p]").forEach(b => b.addEventListener("click", (
   const extra = Math.max(0, parseFloat($("bhrs").value) - 2.9); if (extra) $("bhrsS").value = (parseFloat(p[3]) + extra).toFixed(1);   // keep surge boarding above normal at a crowded hospital
   calc();
 }));
+// Occupancy sets boarding at the same line as the capacity buttons: published boarding jumps from 2.9 to 6.6 hours at hospitals over 85% full.
+function applyOcc(){ const o = parseFloat($("occ").value); if (isFinite(o) && !$("bhrs").dataset.touched) setCap(o >= 85 ? 6.6 : 2.9); }
 // Same capacity buttons as the main-page calculator: typical boarding 2.9 hours, hospitals over 85% full 6.6 hours.
 function setCap(h){ const d = h - parseFloat($("bhrs").value); $("bhrs").value = h; $("capTyp").setAttribute("aria-pressed", h === 2.9); $("capCrowd").setAttribute("aria-pressed", h === 6.6); $("bhrsS").value = Math.max(0, parseFloat($("bhrsS").value) + d).toFixed(1); calc(); }
 $("capTyp").addEventListener("click", () => setCap(2.9));
 $("capCrowd").addEventListener("click", () => setCap(6.6));
-$("bhrs").addEventListener("input", () => { const b = parseFloat($("bhrs").value); $("capTyp").setAttribute("aria-pressed", b === 2.9); $("capCrowd").setAttribute("aria-pressed", b === 6.6); });
+$("bhrs").addEventListener("input", () => { $("bhrs").dataset.touched = "1"; const b = parseFloat($("bhrs").value); $("capTyp").setAttribute("aria-pressed", b === 2.9); $("capCrowd").setAttribute("aria-pressed", b === 6.6); });
 // Same rule as the main-page calculator: larger departments admit a bigger share, until the visitor types their own number.
 $("admit").addEventListener("input", () => { $("admit").dataset.touched = "1"; });
 $("visits").addEventListener("input", () => { if (!$("admit").dataset.touched){ const v = parseFloat($("visits").value); if (isFinite(v)) $("admit").value = v >= 40000 ? 19 : 11.5; } });
 document.querySelectorAll("#whatif input").forEach(i => i.addEventListener("input", calc));
-$("occ").addEventListener("input", () => { $("occ").dataset.touched = "1"; $("occsrc").style.display = "none"; });
+$("occ").addEventListener("input", () => { $("occ").dataset.touched = "1"; $("occsrc").style.display = "none"; applyOcc(); });
 if (FEED_BASE) document.querySelector("#top .tag").style.display = "none";
 calc(); go($("zip").value);
 if (!FEED_BASE) fetch("bundle.json").then(r => r.ok ? r.json() : null).then(b => { if (b && b.zips){ BUNDLE = b; setZip($("zip").value.trim()); } }).catch(() => {});
