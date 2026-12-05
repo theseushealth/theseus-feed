@@ -83,7 +83,7 @@ svg.ch{width:100%;height:auto;display:block}
 </style>
 <h2>Looking ahead: the next few weeks</h2>
 <p class="muted small">A rough outlook built from last year's pattern, plus which way wastewater is heading. It is context for planning, not a forecast of your own visit counts. Use the what-if below to plan for a surge.</p>
-<div class="card tw"><h3>Rough outlook: the next four weeks</h3><p class="small muted" id="lynote"></p><table id="lytable"><thead></thead><tbody></tbody></table><p class="why" id="lywhy"></p><p class="why" id="headroom" style="display:none"></p></div>
+<div class="card tw"><h3 id="lyh">Rough outlook: the next four weeks</h3><p class="small muted" id="lynote"></p><table id="lytable"><thead></thead><tbody></tbody></table><p class="why" id="lywhy"></p><p class="why" id="headroom" style="display:none"></p></div>
 <div class="card"><h3>Where wastewater is heading</h3><ul class="wwdir" id="wwdir"></ul><p class="why">Virus in sewage often rises before Emergency Department visits do, so a rising level is an early heads-up. It is not a forecast, and weekly readings are noisy.</p></div>
 </section>
 
@@ -291,7 +291,8 @@ function renderAhead(){
   const ok = rows.every(Boolean);
   $("lytable").style.display = ok ? "" : "none"; $("lywhy").style.display = ok ? "" : "none";
   if (ok){
-    $("lynote").textContent = "Share of " + D.stateName + " (statewide) Emergency Department visits. Each figure is this year's latest value moved the way it moved over the same weeks last year. The small numbers are the range where about 8 in 10 past outcomes landed. The first column is the newest week CDC has published. The columns after it are estimates, starting with the current week.";
+    $("lyh").textContent = "Rough outlook for " + D.stateName + " (statewide): the next four weeks";
+    $("lynote").textContent = "Share of " + D.stateName + " (statewide) Emergency Department visits. The area cards above can show different numbers because they cover your area only, while this outlook covers the whole state. Each figure is this year's latest value moved the way it moved over the same weeks last year. The small numbers are the range where about 8 in 10 past outcomes landed. The first column is the newest week CDC has published. The columns after it are estimates, starting with the current week.";
     document.querySelector("#lytable thead").innerHTML = "<tr><th>Illness</th><th>Latest CDC data<span class=\"muted small\" style=\"display:block;font-weight:400\">week ended " + mdy(D.weeks[D.weeks.length - 1]) + "</span></th>" + wkEnds.map(e => "<th>" + relWeek(e) + "<span class=\"muted small\" style=\"display:block;font-weight:400\">ends " + mdy(e) + "</span></th>").join("") + "<th>Where it's heading<span class=\"muted small\" style=\"display:block;font-weight:400\">" + mdy(wkEnds[3]) + " vs. " + mdy(D.weeks[D.weeks.length - 1]) + "</span></th></tr>";
     document.querySelector("#lytable tbody").innerHTML = rows.map(r => {
       const c4 = r.cells[3].mid / r.p - 1, [cl, t] = c4 > .1 ? ["up", "Likely rising"] : c4 < -.1 ? ["down", "Likely falling"] : ["flat", "About flat"];
