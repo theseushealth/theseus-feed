@@ -38,7 +38,7 @@ button.ghost{background:transparent;color:var(--accent)}
 </style>
 <div class="tag">Preview with sample data</div>
 <h1>What is coming into your Emergency Department?</h1>
-<p class="muted">Enter an Emergency Department ZIP code to see six weeks of local respiratory illness and wastewater signals, last year's coming weeks for reference, then test what-if scenarios on your own numbers.</p>
+<p class="muted">Find your hospital, or enter an Emergency Department ZIP code, to see six weeks of local respiratory illness and wastewater signals, last year's coming weeks for reference, then test what-if scenarios on your own numbers.</p>
 <form class="zip" id="zipform" novalidate>
 <label for="zip">Emergency Department ZIP code<input id="zip" inputmode="numeric" maxlength="5" autocomplete="postal-code" value="40202"></label>
 <button type="submit">Show local signals</button>
@@ -453,6 +453,92 @@ $("admit").addEventListener("input", () => { $("admit").dataset.touched = "1"; }
 $("visits").addEventListener("input", () => { if (!$("admit").dataset.touched){ const v = parseFloat($("visits").value); if (isFinite(v)) $("admit").value = v >= 40000 ? 19 : 11.5; } });
 document.querySelectorAll("#whatif input").forEach(i => i.addEventListener("input", calc));
 $("occ").addEventListener("input", () => { $("occ").dataset.touched = "1"; $("occsrc").style.display = "none"; applyOcc(); });
+/*THESEUS-PICKER-START*/
+/* "Find your hospital" box. Shared by the home-page calculator and the Local Signals page (same code in both; a test checks they match).
+   Reads one public list of US Emergency Departments (name, city, state, ZIP, yearly visits from CMS). cfg: {dataUrl, before, idp, onPick(h), track(h)} */
+function theseusPicker(cfg) {
+  var STATES = {AL:"Alabama",AK:"Alaska",AZ:"Arizona",AR:"Arkansas",CA:"California",CO:"Colorado",CT:"Connecticut",DE:"Delaware",DC:"District of Columbia",FL:"Florida",GA:"Georgia",HI:"Hawaii",ID:"Idaho",IL:"Illinois",IN:"Indiana",IA:"Iowa",KS:"Kansas",KY:"Kentucky",LA:"Louisiana",ME:"Maine",MD:"Maryland",MA:"Massachusetts",MI:"Michigan",MN:"Minnesota",MS:"Mississippi",MO:"Missouri",MT:"Montana",NE:"Nebraska",NV:"Nevada",NH:"New Hampshire",NJ:"New Jersey",NM:"New Mexico",NY:"New York",NC:"North Carolina",ND:"North Dakota",OH:"Ohio",OK:"Oklahoma",OR:"Oregon",PA:"Pennsylvania",RI:"Rhode Island",SC:"South Carolina",SD:"South Dakota",TN:"Tennessee",TX:"Texas",UT:"Utah",VT:"Vermont",VA:"Virginia",WA:"Washington",WV:"West Virginia",WI:"Wisconsin",WY:"Wyoming",PR:"Puerto Rico",GU:"Guam",VI:"Virgin Islands",AS:"American Samoa",MP:"Northern Mariana Islands"};
+  var rows = null, loading = null, shown = [], active = -1, uid = cfg.idp || "thp";
+  if (!document.getElementById("thp-css")) {
+    var st = document.createElement("style"); st.id = "thp-css";
+    st.textContent = ".thp{position:relative;margin:0 0 14px}.thp label{display:block;font-size:13px;font-weight:600;margin:0 0 6px}.thp label span{font-weight:400;opacity:.7}" +
+      ".thp input{width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:8px 10px;border:1px solid var(--line,#DCE4EE);border-radius:8px;background:var(--surface,#fff);color:var(--ink,#22252A)}" +
+      ".thp ul{position:absolute;left:0;right:0;top:100%;z-index:30;margin:2px 0 0;padding:4px;list-style:none;max-height:300px;overflow:auto;background:var(--surface,#fff);color:var(--ink,#22252A);border:1px solid var(--line,#DCE4EE);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.12)}" +
+      ".thp li{padding:7px 9px;border-radius:6px;cursor:pointer;font-size:14px;line-height:1.3}.thp li small{display:block;font-size:12px;opacity:.7}.thp li[aria-selected=true],.thp li:hover{background:rgba(29,111,242,.12)}" +
+      ".thp p{margin:6px 0 0;font-size:12px;line-height:1.4;opacity:.8}";
+    document.head.appendChild(st);
+  }
+  var wrap = document.createElement("div"); wrap.className = "thp";
+  wrap.innerHTML = '<label for="' + uid + '-in">Find your hospital <span>(optional)</span></label>' +
+    '<input id="' + uid + '-in" type="text" role="combobox" aria-expanded="false" aria-controls="' + uid + '-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Hospital, city or health system">' +
+    '<ul id="' + uid + '-list" role="listbox" hidden></ul><p id="' + uid + '-note" role="status" aria-live="polite"></p>';
+  cfg.before.parentNode.insertBefore(wrap, cfg.before);
+  var input = wrap.querySelector("input"), list = wrap.querySelector("ul"), note = wrap.querySelector("p");
+  function load() {
+    if (rows) return Promise.resolve(rows);
+    if (!loading) loading = fetch(cfg.dataUrl).then(function (r) { if (!r.ok) throw new Error("list"); return r.json(); }).then(function (a) {
+      rows = a.map(function (r) { return { id: r[0], name: r[1], city: r[2], state: r[3], zip: r[4], visits: r[5], est: !!r[6], system: r[7] || "", hay: (r[1] + " " + r[2] + " " + r[3] + " " + (STATES[r[3]] || "") + " " + r[7]).toLowerCase() }; });
+      return rows;
+    }).catch(function () { loading = null; note.textContent = "The hospital list could not be loaded right now. You can still type your own numbers."; return null; });
+    return loading;
+  }
+  function find(q) {
+    var t = q.toLowerCase().split(/[^a-z0-9']+/).filter(Boolean);
+    if (!t.length || !rows) return [];
+    var re = t.map(function (x) { return new RegExp("(^|[^a-z0-9])" + x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")); });
+    var out = [];
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i], ok = true;
+      for (var k = 0; k < re.length; k++) if (!re[k].test(r.hay)) { ok = false; break; }
+      if (ok) out.push(r);
+    }
+    out.sort(function (a, b) { var sa = a.name.toLowerCase().indexOf(t[0]) === 0 ? 0 : 1, sb = b.name.toLowerCase().indexOf(t[0]) === 0 ? 0 : 1; return sa - sb || b.visits - a.visits; });
+    return out.slice(0, 8);
+  }
+  function close() { list.hidden = true; input.setAttribute("aria-expanded", "false"); active = -1; }
+  function mark() {
+    Array.prototype.forEach.call(list.children, function (li, i) { li.setAttribute("aria-selected", i === active ? "true" : "false"); });
+    if (active >= 0) input.setAttribute("aria-activedescendant", list.children[active].id); else input.removeAttribute("aria-activedescendant");
+  }
+  function show() {
+    shown = find(input.value);
+    list.innerHTML = "";
+    if (!shown.length) { if (input.value.trim().length > 1 && rows) { var li = document.createElement("li"); li.textContent = "No match. Try fewer words, or type your own numbers below."; li.style.cursor = "default"; list.appendChild(li); list.hidden = false; } else close(); return; }
+    shown.forEach(function (h, i) {
+      var li = document.createElement("li"); li.id = uid + "-o" + i; li.setAttribute("role", "option");
+      li.appendChild(document.createTextNode(h.name));
+      var sm = document.createElement("small"); sm.textContent = h.city + ", " + h.state; li.appendChild(sm);
+      li.addEventListener("mousedown", function (e) { e.preventDefault(); pick(h); });
+      list.appendChild(li);
+    });
+    list.hidden = false; input.setAttribute("aria-expanded", "true"); active = -1; mark();
+  }
+  function pick(h) {
+    input.value = h.name; close();
+    note.textContent = "Showing figures for " + h.name + " (" + h.city + ", " + h.state + "): " + h.visits.toLocaleString("en-US") + " Emergency Department visits a year, " +
+      (h.est ? "estimated from CMS data" : "as reported to CMS") + ". The other figures are national benchmarks. Change any of them.";
+    try { cfg.onPick(h); } catch (e) {}
+    try { if (cfg.track) cfg.track(h); } catch (e) {}
+  }
+  input.addEventListener("focus", function () { load(); });
+  input.addEventListener("input", function () { load().then(show); });
+  input.addEventListener("blur", function () { setTimeout(close, 120); });
+  input.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { if (list.hidden) { show(); return; } e.preventDefault(); active = (active + (e.key === "ArrowDown" ? 1 : -1) + shown.length) % shown.length; mark(); }
+    else if (e.key === "Enter" && !list.hidden && shown.length) { e.preventDefault(); pick(shown[active >= 0 ? active : 0]); }
+    else if (e.key === "Escape") close();
+  });
+}
+/*THESEUS-PICKER-END*/
+
+theseusPicker({
+  dataUrl: (FEED_BASE || "./") + "hospitals.json", before: $("zipform"), idp: "thp",
+  onPick: h => {
+    $("zip").value = h.zip; go(h.zip, false);   // shows that area's signals; the hospital pick itself is what gets logged
+    $("visits").value = h.visits; $("visits").dispatchEvent(new Event("input", {bubbles: true}));
+  },
+  track: h => track("hospital_select", {fid: h.id, name: h.name, system: h.system, zip: h.zip, state: h.state, visits: h.visits, where: "local signals"})
+});
 if (FEED_BASE) document.querySelector("#top .tag").style.display = "none";
 calc(); go($("zip").value);
 if (!FEED_BASE) fetch("bundle.json").then(r => r.ok ? r.json() : null).then(b => { if (b && b.zips){ BUNDLE = b; setZip($("zip").value.trim()); } }).catch(() => {});
