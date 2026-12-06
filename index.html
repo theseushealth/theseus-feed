@@ -374,16 +374,25 @@ async function fromFeed(z){
   return fromParts(c, code, st, index);
 }
 let seq = 0;
-async function setZipFeed(z){
+// Records a lookup (ZIP, state, scope and an anonymous visitor ID) to our own Google Sheet, once COLLECT_URL is set.
+// No names, emails or IP addresses are sent or stored. With no address set, this does nothing.
+const COLLECT_URL = "https://script.google.com/macros/s/AKfycbxegHrxA5lCZnmrHEPM6WYp5ck4Hn0g3gNSl6rTjRZ-r73613OQuJGeGvsJBwIksn31/exec";
+function visitorId(){
+  try { let v = localStorage.getItem("theseus_vid"); if (!v){ v = crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now(); localStorage.setItem("theseus_vid", v); } return v; }
+  catch (e) { return ""; }
+}
+const track = (name, data) => { if (!COLLECT_URL) return; try { fetch(COLLECT_URL, {method: "POST", mode: "no-cors", keepalive: true, body: JSON.stringify(Object.assign({event: name, vid: visitorId()}, data))}); } catch (e) {} };
+async function setZipFeed(z, user){
   const me = ++seq;
   if (!/^\d{5}$/.test(z)){ $("zipmsg").textContent = "Enter a five-digit ZIP code. The what-if calculator below works for any department."; $("signals").style.display = "none"; return; }
   $("zipmsg").textContent = "Loading local signals...";
   let d = null, msg;
   try { d = await fromFeed(z); msg = d ? "Showing " + d.place + "." : "That ZIP code is not in the data. Check it and try again."; }
-  catch (e) { msg = "The local data could not be loaded right now. Try again in a minute."; }
+  catch (e) { msg = "The local data could not be loaded right now. Try again in a minute."; if (user) track("lookup_error", {zip: z}); }
   if (me != seq) return;
   $("zipmsg").textContent = msg + (d ? "" : " The what-if calculator below works for any department.");
   $("signals").style.display = d ? "contents" : "none";
+  if (user) track(d ? "zip_lookup" : "zip_not_found", d ? {zip: z, state: d.stateName, scope: d.area ? "local area" : "statewide"} : {zip: z});
   if (d){ D = d; render(); }
 }
 function setZip(z){
@@ -397,8 +406,8 @@ function setZip(z){
   $("signals").style.display = d ? "contents" : "none";
   if (d){ D = d; render(); }
 }
-const go = z => FEED_BASE ? setZipFeed(z) : setZip(z);
-$("zipform").addEventListener("submit", e => { e.preventDefault(); go($("zip").value.trim()); });
+const go = (z, user) => FEED_BASE ? setZipFeed(z, user) : setZip(z);   // user: a visitor pressed the button, not the page loading its default ZIP
+$("zipform").addEventListener("submit", e => { e.preventDefault(); go($("zip").value.trim(), true); });
 document.querySelectorAll("[data-p]").forEach(b => b.addEventListener("click", () => {
   const p = b.dataset.p.split(","); ["surge","weeks","lwbsS","bhrsS"].forEach((id, i) => $(id).value = p[i]);
   const extra = Math.max(0, parseFloat($("bhrs").value) - 2.9); if (extra) $("bhrsS").value = (parseFloat(p[3]) + extra).toFixed(1);   // keep surge boarding above normal at a crowded hospital
