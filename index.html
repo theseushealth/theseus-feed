@@ -493,7 +493,7 @@ function theseusPicker(cfg) {
       if (ok) out.push(r);
     }
     out.sort(function (a, b) { var sa = a.name.toLowerCase().indexOf(t[0]) === 0 ? 0 : 1, sb = b.name.toLowerCase().indexOf(t[0]) === 0 ? 0 : 1; return sa - sb || b.visits - a.visits; });
-    return out.slice(0, 8);
+    return out.slice(0, 100);   // the list scrolls, so a broad word like "baptist" still reaches every match
   }
   function close() { list.hidden = true; input.setAttribute("aria-expanded", "false"); active = -1; }
   function mark() {
