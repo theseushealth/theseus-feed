@@ -481,17 +481,6 @@ function theseusPicker(cfg) {
     if (!loading) loading = fetch(cfg.dataUrl).then(function (r) { if (!r.ok) throw new Error("list"); return r.json(); }).then(function (a) {
       rows = a.map(function (r) { return { id: r[0], name: r[1], city: r[2], state: r[3], zip: r[4], visits: r[5], est: !!r[6], system: r[7] || "", lwbs: r[8] == null ? null : r[8], hay: (r[1] + " " + r[2] + " " + r[3] + " " + (STATES[r[3]] || "") + " " + r[7]).toLowerCase() }; });
       return rows;
-    }).then(function (rs) {   // campuses of multi-building hospitals (a separate, optional file; the list works without it)
-      if (!rs || !cfg.dataUrl.match(/hospitals\.json$/)) return rs;
-      return fetch(cfg.dataUrl.replace(/hospitals\.json$/, "campuses.json")).then(function (r) { return r.ok ? r.json() : []; }).then(function (cs) {
-        var byId = {}; rs.forEach(function (r) { byId[r.id] = r; });
-        cs.forEach(function (c) {
-          var p = byId[c[0]]; if (!p) return;
-          rs.push({ id: c[0], name: c[1], city: c[2], state: c[3], zip: c[4], visits: c[5], est: false, system: p.system, lwbs: p.lwbs, campus: { parent: p.name, source: c[6], year: c[7] },
-                    hay: (c[1] + " " + c[2] + " " + c[3] + " " + (STATES[c[3]] || "") + " " + p.system).toLowerCase() });
-        });
-        return rs;
-      }).catch(function () { return rs; });
     }).catch(function () { loading = null; note.textContent = "The hospital list could not be loaded right now. You can still type your own numbers."; return null; });
     return loading;
   }
@@ -520,7 +509,7 @@ function theseusPicker(cfg) {
     shown.forEach(function (h, i) {
       var li = document.createElement("li"); li.id = uid + "-o" + i; li.setAttribute("role", "option");
       li.appendChild(document.createTextNode(h.name));
-      var sm = document.createElement("small"); sm.textContent = h.city + ", " + h.state + (h.campus ? " (part of " + h.campus.parent + ")" : ""); li.appendChild(sm);
+      var sm = document.createElement("small"); sm.textContent = h.city + ", " + h.state; li.appendChild(sm);
       li.addEventListener("mousedown", function (e) { e.preventDefault(); pick(h); });
       list.appendChild(li);
     });
@@ -530,9 +519,8 @@ function theseusPicker(cfg) {
     input.value = h.name; close();
     h.useLwbs = h.lwbs != null && h.lwbs >= 1;   // CMS reports whole percents; 0 means under 0.5%, which we do not turn into zero
     note.textContent = "Showing figures for " + h.name + " (" + h.city + ", " + h.state + "): " + h.visits.toLocaleString("en-US") + " Emergency Department visits a year, " +
-      (h.campus ? "as reported by the state for " + h.campus.year + " (" + h.campus.source.replace(/ \(.*\)$/, "") + "). This is this building's own count. CMS reports " + h.campus.parent + " as one combined hospital, so it will not match the CMS total; the two sources count visits differently. "
-        : (h.est ? "estimated from CMS data" : "as reported to CMS") + ". ") +
-      (h.useLwbs ? "Leave without being seen is the " + h.lwbs + "% CMS reports " + (h.campus ? "for " + h.campus.parent + " as a whole" : "for this hospital") + " (CMS rounds to whole percents). The other figures are national benchmarks. Change any of them."
+      (h.est ? "estimated from CMS data" : "as reported to CMS") + ". " +
+      (h.useLwbs ? "Leave without being seen is the " + h.lwbs + "% CMS reports for this hospital (CMS rounds to whole percents). The other figures are national benchmarks. Change any of them."
         : h.lwbs === 0 ? "CMS reports under 0.5% leaving without being seen, so the national figure is left in place for you to change. The other figures are national benchmarks. Change any of them."
         : "The other figures are national benchmarks. Change any of them.");
     try { cfg.onPick(h); } catch (e) {}
