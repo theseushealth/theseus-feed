@@ -445,8 +445,10 @@ document.querySelectorAll("[data-p]").forEach(b => b.addEventListener("click", (
 function applyOcc(){ const o = parseFloat($("occ").value); if (isFinite(o) && !$("bhrs").dataset.touched) setCap(o >= 85 ? 6.6 : 2.9); }
 // Same capacity buttons as the main-page calculator: typical boarding 2.9 hours, hospitals over 85% full 6.6 hours.
 function setCap(h){ const d = h - parseFloat($("bhrs").value); $("bhrs").value = h; $("capTyp").setAttribute("aria-pressed", h === 2.9); $("capCrowd").setAttribute("aria-pressed", h === 6.6); $("bhrsS").value = Math.max(0, parseFloat($("bhrsS").value) + d).toFixed(1); calc(); }
-$("capTyp").addEventListener("click", () => setCap(2.9));
-$("capCrowd").addEventListener("click", () => setCap(6.6));
+// The buttons also move the occupancy box to match: crowded sets at least 85%; typical brings a 85%+ figure back down (to the state's figure if that is lower, else 80%).
+function setOcc(v){ $("occ").value = v; $("occ").dataset.touched = "1"; $("occsrc").style.display = "none"; }
+$("capTyp").addEventListener("click", () => { const o = parseFloat($("occ").value); if (!isFinite(o) || o >= 85){ const h = D.hospitals, li = h ? lastIdx(h.occ) : -1, st = li >= 0 ? Math.round(h.occ[li]) : NaN; setOcc(isFinite(st) && st < 85 ? st : 80); } setCap(2.9); });
+$("capCrowd").addEventListener("click", () => { const o = parseFloat($("occ").value); if (!isFinite(o) || o < 85) setOcc(85); setCap(6.6); });
 $("bhrs").addEventListener("input", () => { $("bhrs").dataset.touched = "1"; const b = parseFloat($("bhrs").value); $("capTyp").setAttribute("aria-pressed", b === 2.9); $("capCrowd").setAttribute("aria-pressed", b === 6.6); });
 // Same rule as the main-page calculator: larger departments admit a bigger share, until the visitor types their own number.
 $("admit").addEventListener("input", () => { $("admit").dataset.touched = "1"; });
