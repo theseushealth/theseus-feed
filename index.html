@@ -381,8 +381,20 @@ function visitorId(){
   try { let v = localStorage.getItem("theseus_vid"); if (!v){ v = crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now(); localStorage.setItem("theseus_vid", v); } return v; }
   catch (e) { return ""; }
 }
+// Only record lookups when the page is running on our own site or embedded in it. A copy hosted elsewhere, or our
+// page framed on someone else's site, sends nothing. (A determined person can change this; it stops casual copying.)
+const ownSite = (() => {
+  try {
+    if (location.hostname !== "theseushealth.github.io") return false;
+    if (window.top === window) return true;
+    const parents = (location.ancestorOrigins && location.ancestorOrigins.length) ? Array.from(location.ancestorOrigins)
+      : (document.referrer ? [new URL(document.referrer).origin] : []);
+    if (!parents.length) return true;   // browser hides the parent: do not lose real visitors
+    return parents.every(o => /^https:\/\/((www\.)?theseushealth\.com|[a-z0-9-]+\.squarespace\.com|theseushealth\.github\.io)$/.test(o));
+  } catch (e) { return false; }
+})();
 const noLog = () => { try { return localStorage.getItem("theseus_nolog") === "1"; } catch (e) { return false; } };
-const track = (name, data) => { if (!COLLECT_URL || noLog()) return; try { fetch(COLLECT_URL, {method: "POST", mode: "no-cors", keepalive: true, body: JSON.stringify(Object.assign({event: name, vid: visitorId()}, data))}); } catch (e) {} };
+const track = (name, data) => { if (!COLLECT_URL || !ownSite || noLog()) return; try { fetch(COLLECT_URL, {method: "POST", mode: "no-cors", keepalive: true, body: JSON.stringify(Object.assign({event: name, vid: visitorId()}, data))}); } catch (e) {} };
 async function setZipFeed(z, user){
   const me = ++seq;
   if (!/^\d{5}$/.test(z)){ $("zipmsg").textContent = "Enter a five-digit ZIP code. The what-if calculator below works for any department."; $("signals").style.display = "none"; return; }
