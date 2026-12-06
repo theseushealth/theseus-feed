@@ -381,7 +381,8 @@ function visitorId(){
   try { let v = localStorage.getItem("theseus_vid"); if (!v){ v = crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now(); localStorage.setItem("theseus_vid", v); } return v; }
   catch (e) { return ""; }
 }
-const track = (name, data) => { if (!COLLECT_URL) return; try { fetch(COLLECT_URL, {method: "POST", mode: "no-cors", keepalive: true, body: JSON.stringify(Object.assign({event: name, vid: visitorId()}, data))}); } catch (e) {} };
+const noLog = () => { try { return localStorage.getItem("theseus_nolog") === "1"; } catch (e) { return false; } };
+const track = (name, data) => { if (!COLLECT_URL || noLog()) return; try { fetch(COLLECT_URL, {method: "POST", mode: "no-cors", keepalive: true, body: JSON.stringify(Object.assign({event: name, vid: visitorId()}, data))}); } catch (e) {} };
 async function setZipFeed(z, user){
   const me = ++seq;
   if (!/^\d{5}$/.test(z)){ $("zipmsg").textContent = "Enter a five-digit ZIP code. The what-if calculator below works for any department."; $("signals").style.display = "none"; return; }
@@ -407,7 +408,16 @@ function setZip(z){
   if (d){ D = d; render(); }
 }
 const go = (z, user) => FEED_BASE ? setZipFeed(z, user) : setZip(z);   // user: a visitor pressed the button, not the page loading its default ZIP
-$("zipform").addEventListener("submit", e => { e.preventDefault(); go($("zip").value.trim(), true); });
+$("zipform").addEventListener("submit", e => {
+  e.preventDefault();
+  const z = $("zip").value.trim();
+  if (z === "00000"){   // owner switch: keeps our own test lookups out of the Sheet on this browser; not advertised
+    try { if (noLog()) localStorage.removeItem("theseus_nolog"); else localStorage.setItem("theseus_nolog", "1"); } catch (err) {}
+    $("zipmsg").textContent = noLog() ? "Owner mode on: lookups from this browser are not logged." : "Owner mode off: lookups from this browser are logged.";
+    return;
+  }
+  go(z, true);
+});
 document.querySelectorAll("[data-p]").forEach(b => b.addEventListener("click", () => {
   const p = b.dataset.p.split(","); ["surge","weeks","lwbsS","bhrsS"].forEach((id, i) => $(id).value = p[i]);
   const extra = Math.max(0, parseFloat($("bhrs").value) - 2.9); if (extra) $("bhrsS").value = (parseFloat(p[3]) + extra).toFixed(1);   // keep surge boarding above normal at a crowded hospital
