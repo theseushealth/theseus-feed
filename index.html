@@ -553,6 +553,9 @@ theseusPicker({
   const cl = document.createElement("p"); cl.className = "muted"; cl.id = "contact-line";
   cl.innerHTML = 'Want this for your whole health system? <a href="https://www.theseushealth.com/home#contact" target="_top">Get in touch</a> for a short readout.';
   $("zipform").parentNode.insertBefore(cl, $("zipform"));
+  const ru = document.createElement("p"); ru.className = "muted"; ru.id = "rollup-note";
+  ru.textContent = "Visit counts are from CMS. Some hospitals are reported under one CMS ID for all their campuses, so a count can cover several buildings. Change the number if you know yours.";
+  $("zipform").parentNode.insertBefore(ru, cl);
 }
 if (FEED_BASE) document.querySelector("#top .tag").style.display = "none";
 calc(); go($("zip").value);
