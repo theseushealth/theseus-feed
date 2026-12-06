@@ -547,6 +547,11 @@ theseusPicker({
   },
   track: h => track("hospital_select", {fid: h.id, name: h.name, system: h.system, zip: h.zip, state: h.state, visits: h.visits, where: "local signals"})
 });
+{ // Contact line under the hospital box; the page runs inside an iframe, so the link opens the contact form on the main site
+  const cl = document.createElement("p"); cl.className = "muted"; cl.id = "contact-line";
+  cl.innerHTML = 'Want this for your whole health system? <a href="https://www.theseushealth.com/home#contact" target="_top">Get in touch</a> for a short readout.';
+  $("zipform").parentNode.insertBefore(cl, $("zipform"));
+}
 if (FEED_BASE) document.querySelector("#top .tag").style.display = "none";
 calc(); go($("zip").value);
 if (!FEED_BASE) fetch("bundle.json").then(r => r.ok ? r.json() : null).then(b => { if (b && b.zips){ BUNDLE = b; setZip($("zip").value.trim()); } }).catch(() => {});
