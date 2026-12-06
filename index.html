@@ -378,6 +378,12 @@ let seq = 0;
 // No names, emails or IP addresses are sent or stored. With no address set, this does nothing.
 const COLLECT_URL = "https://script.google.com/macros/s/AKfycbxegHrxA5lCZnmrHEPM6WYp5ck4Hn0g3gNSl6rTjRZ-r73613OQuJGeGvsJBwIksn31/exec";
 function visitorId(){
+  try {
+    // The Local Signals page on our own site passes its visitor ID in the address (#v=...), so a visit here can be tied to the
+    // calculator on the home page. The ID is random and says nothing about who the visitor is.
+    const m = /[#&]v=([A-Za-z0-9-]{8,40})(&|$)/.exec(location.hash || "");
+    if (m) localStorage.setItem("theseus_vid", m[1]);
+  } catch (e) {}
   try { let v = localStorage.getItem("theseus_vid"); if (!v){ v = crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now(); localStorage.setItem("theseus_vid", v); } return v; }
   catch (e) { return ""; }
 }
