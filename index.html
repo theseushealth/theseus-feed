@@ -440,7 +440,12 @@ document.querySelectorAll("[data-p]").forEach(b => b.addEventListener("click", (
   const p = b.dataset.p.split(","); ["surge","weeks","lwbsS","bhrsS"].forEach((id, i) => $(id).value = p[i]);
   const extra = Math.max(0, parseFloat($("bhrs").value) - 2.9); if (extra) $("bhrsS").value = (parseFloat(p[3]) + extra).toFixed(1);   // keep surge boarding above normal at a crowded hospital
   calc();
+  trackWhatIf("preset");
 }));
+// What-if use is logged (preset click, or the first custom change to the surge size or weeks), at most 3 times a page load
+let wiSent = 0, wiTimer = null;
+function trackWhatIf(kind){ if (wiSent >= 3) return; wiSent++; track("whatif_run", {kind: kind, pct: parseFloat($("surge").value), wk: parseFloat($("weeks").value)}); }
+["surge", "weeks"].forEach(id => $(id).addEventListener("input", () => { clearTimeout(wiTimer); wiTimer = setTimeout(() => trackWhatIf("custom"), 4000); }));
 // Occupancy sets boarding at the same line as the capacity buttons: published boarding jumps from 2.9 to 6.6 hours at hospitals over 85% full.
 function applyOcc(){ const o = parseFloat($("occ").value); if (isFinite(o) && !$("bhrs").dataset.touched) setCap(o >= 85 ? 6.6 : 2.9); }
 // Same capacity buttons as the main-page calculator: typical boarding 2.9 hours, hospitals over 85% full 6.6 hours.
@@ -457,7 +462,7 @@ document.querySelectorAll("#whatif input").forEach(i => i.addEventListener("inpu
 $("occ").addEventListener("input", () => { $("occ").dataset.touched = "1"; $("occsrc").style.display = "none"; applyOcc(); });
 /*THESEUS-PICKER-START*/
 /* "Find your hospital" box. Shared by the home-page calculator and the Local Signals page (same code in both; a test checks they match).
-   Reads one public list of US Emergency Departments (name, city, state, ZIP, yearly visits from CMS). cfg: {dataUrl, before, idp, onPick(h), track(h)} */
+   Reads one public list of US Emergency Departments (name, city, state, ZIP, yearly visits from CMS). cfg: {dataUrl, before, idp, onPick(h), track(h), noMatch(q)} */
 function theseusPicker(cfg) {
   var STATES = {AL:"Alabama",AK:"Alaska",AZ:"Arizona",AR:"Arkansas",CA:"California",CO:"Colorado",CT:"Connecticut",DE:"Delaware",DC:"District of Columbia",FL:"Florida",GA:"Georgia",HI:"Hawaii",ID:"Idaho",IL:"Illinois",IN:"Indiana",IA:"Iowa",KS:"Kansas",KY:"Kentucky",LA:"Louisiana",ME:"Maine",MD:"Maryland",MA:"Massachusetts",MI:"Michigan",MN:"Minnesota",MS:"Mississippi",MO:"Missouri",MT:"Montana",NE:"Nebraska",NV:"Nevada",NH:"New Hampshire",NJ:"New Jersey",NM:"New Mexico",NY:"New York",NC:"North Carolina",ND:"North Dakota",OH:"Ohio",OK:"Oklahoma",OR:"Oregon",PA:"Pennsylvania",RI:"Rhode Island",SC:"South Carolina",SD:"South Dakota",TN:"Tennessee",TX:"Texas",UT:"Utah",VT:"Vermont",VA:"Virginia",WA:"Washington",WV:"West Virginia",WI:"Wisconsin",WY:"Wyoming",PR:"Puerto Rico",GU:"Guam",VI:"Virgin Islands",AS:"American Samoa",MP:"Northern Mariana Islands"};
   var rows = null, loading = null, shown = [], active = -1, uid = cfg.idp || "thp";
@@ -497,6 +502,17 @@ function theseusPicker(cfg) {
     out.sort(function (a, b) { var sa = a.name.toLowerCase().indexOf(t[0]) === 0 ? 0 : 1, sb = b.name.toLowerCase().indexOf(t[0]) === 0 ? 0 : 1; return sa - sb || b.visits - a.visits; });
     return out.slice(0, 100);   // the list scrolls, so a broad word like "baptist" still reaches every match
   }
+  var nmT = null, nmSent = {}, nmCount = 0;   // text that matched no hospital is reported once, a moment after typing stops, at most 3 times a page load
+  function noMatch(q) {
+    if (!cfg.noMatch) return;
+    clearTimeout(nmT);
+    nmT = setTimeout(function () {
+      var k = q.trim().toLowerCase();
+      if (nmSent[k] || nmCount >= 3 || input.value.trim().toLowerCase() !== k || find(input.value).length) return;
+      nmSent[k] = 1; nmCount++;
+      try { cfg.noMatch(q.trim()); } catch (e) {}
+    }, 1500);
+  }
   function close() { list.hidden = true; input.setAttribute("aria-expanded", "false"); active = -1; }
   function mark() {
     Array.prototype.forEach.call(list.children, function (li, i) { li.setAttribute("aria-selected", i === active ? "true" : "false"); });
@@ -505,7 +521,7 @@ function theseusPicker(cfg) {
   function show() {
     shown = find(input.value);
     list.innerHTML = "";
-    if (!shown.length) { if (input.value.trim().length > 1 && rows) { var li = document.createElement("li"); li.textContent = "No match. Try fewer words, or type your own numbers below."; li.style.cursor = "default"; list.appendChild(li); list.hidden = false; } else close(); return; }
+    if (!shown.length) { if (input.value.trim().length > 1 && rows) { var li = document.createElement("li"); li.textContent = "No match. Try fewer words, or type your own numbers below."; li.style.cursor = "default"; list.appendChild(li); list.hidden = false; noMatch(input.value); } else close(); return; }
     shown.forEach(function (h, i) {
       var li = document.createElement("li"); li.id = uid + "-o" + i; li.setAttribute("role", "option");
       li.appendChild(document.createTextNode(h.name));
@@ -547,11 +563,13 @@ theseusPicker({
     $("lwbs").value = lw; $("lwbs").dispatchEvent(new Event("input", {bubbles: true}));
     $("lwbsS").value = lw >= 3 ? lw + 1 : 3; $("lwbsS").dispatchEvent(new Event("input", {bubbles: true}));
   },
-  track: h => track("hospital_select", {fid: h.id, name: h.name, system: h.system, zip: h.zip, state: h.state, visits: h.visits, where: "local signals"})
+  track: h => track("hospital_select", {fid: h.id, name: h.name, system: h.system, zip: h.zip, state: h.state, visits: h.visits, where: "local signals"}),
+  noMatch: q => track("search_no_match", {q: q, where: "local signals"})
 });
 { // Contact line under the hospital box; the page runs inside an iframe, so the link opens the contact form on the main site
   const cl = document.createElement("p"); cl.className = "muted"; cl.id = "contact-line";
   cl.innerHTML = 'Want this for your whole health system? <a href="https://www.theseushealth.com/home#contact" target="_top">Get in touch</a> for a short readout.';
+  cl.querySelector("a").addEventListener("click", () => track("contact_click", {where: "local signals"}));
   $("zipform").parentNode.insertBefore(cl, $("zipform"));
   const ru = document.createElement("details"); ru.id = "rollup-note"; ru.style.margin = "8px 0";   // collapsed; a click opens it
   ru.innerHTML = '<summary class="muted small" style="cursor:pointer">About these visit counts</summary><p class="muted small">Visit counts are from CMS. Some hospitals are reported under one CMS ID for all their campuses, so a count can cover several buildings. Change the number if you know yours.</p>';
