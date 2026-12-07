@@ -82,7 +82,7 @@ svg.ch{width:100%;height:auto;display:block}
 #next{display:flex;flex-direction:column;gap:14px}
 </style>
 <h2>Looking ahead: the next few weeks</h2>
-<p class="muted small">A rough outlook built from last year's pattern, plus which way wastewater is heading. It is context for planning, not a forecast of your own visit counts. Use the what-if below to plan for a surge.</p>
+<p class="muted small">Built from last year's pattern and the wastewater trend. Context for planning, not a forecast of your own visits.</p>
 <div class="card tw"><h3 id="lyh">Rough outlook: the next four weeks</h3><p class="small muted" id="lynote"></p><table id="lytable"><thead></thead><tbody></tbody></table><p class="why" id="lywhy"></p><p class="why" id="headroom" style="display:none"></p></div>
 <div class="card"><h3>Where wastewater is heading</h3><ul class="wwdir" id="wwdir"></ul><p class="why">Virus in sewage often rises before Emergency Department visits do, so a rising level is an early heads-up. It is not a forecast, and weekly readings are noisy.</p></div>
 </section>
@@ -293,20 +293,20 @@ function renderAhead(){
   $("lytable").style.display = ok ? "" : "none"; $("lywhy").style.display = ok ? "" : "none";
   if (ok){
     $("lyh").textContent = "Rough outlook for " + D.stateName + " (statewide): the next four weeks";
-    $("lynote").textContent = "Share of " + D.stateName + " (statewide) Emergency Department visits. The area cards above can show different numbers because they cover your area only, while this outlook covers the whole state. Each figure is this year's latest value moved the way it moved over the same weeks last year. The small numbers are the range where about 8 in 10 past outcomes landed. The first column is the newest week CDC has published. The columns after it are estimates, starting with the current week.";
+    $("lynote").textContent = "Share of all Emergency Department visits in " + D.stateName + ". First column: CDC's latest week. Later columns: estimates, with the range where about 8 in 10 past outcomes landed.";
     document.querySelector("#lytable thead").innerHTML = "<tr><th>Illness</th><th>Latest CDC data<span class=\"muted small\" style=\"display:block;font-weight:400\">week ended " + mdy(D.weeks[D.weeks.length - 1]) + "</span></th>" + wkEnds.map(e => "<th>" + relWeek(e) + "<span class=\"muted small\" style=\"display:block;font-weight:400\">ends " + mdy(e) + "</span></th>").join("") + "<th>Where it's heading<span class=\"muted small\" style=\"display:block;font-weight:400\">" + mdy(wkEnds[3]) + " vs. " + mdy(D.weeks[D.weeks.length - 1]) + "</span></th></tr>";
     document.querySelector("#lytable tbody").innerHTML = rows.map(r => {
       const c4 = r.cells[3].mid / r.p - 1, [cl, t] = c4 > .1 ? ["up", "Likely rising"] : c4 < -.1 ? ["down", "Likely falling"] : ["flat", "About flat"];
       return "<tr><td>" + names[r.k] + "</td><td><b>" + r.p.toFixed(r.dec) + "%</b></td>" + r.cells.map(c => "<td><b>" + c.mid.toFixed(r.dec) + "%</b><span class=\"rg\">" + c.lo.toFixed(r.dec) + " to " + c.hi.toFixed(r.dec) + "</span></td>").join("") + "<td><span class=\"chip " + cl + "\">" + t + "</span></td></tr>";
     }).join("");
-    $("lywhy").textContent = "Accuracy: we tested this method on the last two winters of data for every state. On average its error was about 15% lower than assuming nothing changes, and it picked the right direction about 80% of the time. It is least reliable in January, when the timing of the season's peak varies from year to year. The ranges get wider the further ahead you look. These figures describe statewide illness, not your own visit counts.";
+    $("lywhy").textContent = "Tested on the last two winters in every state: about 15% less error than assuming no change, and the right direction about 80% of the time. Least reliable in January.";
   } else $("lynote").textContent = "The outlook is not available for this area yet.";
   const hh = D.hospitals, hi = hh ? lastIdx(hh.occ) : -1;
   if (ok && hi >= 0){
     const rising = rows.filter(r => r.k != "ari" && r.cells[3].mid / r.p - 1 > .1).map(r => names[r.k]), free = v => v == null ? "" : Math.round(100 - v) + "% free";
     $("headroom").textContent = "Bed headroom: " + D.stateName + " hospitals are about " + Math.round(hh.occ[hi]) + "% full, which leaves about " + free(hh.occ[hi]) + (hh.icu[hi] != null ? " (ICU: " + free(hh.icu[hi]) + ")" : "") + ". " +
       (rising.length ? "Projected to rise over the next four weeks: " + rising.join(", ") + "." : "None of the three illnesses is projected to rise much over the next four weeks.") +
-      " Beds fill after the Emergency Department does: in the last two winters, flu patients in hospital beds followed flu visits by about a week. We do not project bed counts, because that was no more accurate than assuming next week looks like this one.";
+      " Beds usually fill about a week after flu visits rise.";
     $("headroom").style.display = "";
   } else $("headroom").style.display = "none";
   $("wwdir").innerHTML = WW.map(([k, name]) => { const v = D.ww[k]; if (!v) return `<li><span>${name}</span><span class="k">No sampling reported</span></li>`; const [c, t] = dur(v); return `<li><span>${name}</span><span class="chip ${c}">${t}</span></li>`; }).join("");
