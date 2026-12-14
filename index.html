@@ -95,7 +95,7 @@ svg.ch{width:100%;height:auto;display:block}
 <style>
 #whatif{display:flex;flex-direction:column;gap:14px}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
-.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
 .fields label{display:flex;flex-direction:column;gap:3px;font-size:13px;font-weight:500}
 .fields input{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);width:100%;font-variant-numeric:tabular-nums}
 .seg{grid-column:1/-1;display:flex;flex-direction:column;gap:4px}.seg div{display:flex;gap:8px;flex-wrap:wrap}.seg button{font-size:14px;padding:7px 12px}button[aria-pressed="true"]{background:var(--accent);color:#fff}
@@ -132,16 +132,16 @@ td .sub{display:block;font-size:12px;color:var(--muted);font-weight:400;margin-t
 <div class="card"><h3>The scenario</h3>
 <p class="muted small">Pick an example, or type your own numbers below.</p>
 <div class="presets" role="group" aria-label="Scenarios">
-<button type="button" class="ghost" data-p="10,1,2.8,3.2" aria-pressed="false">Holiday week: +10% for 1 week</button>
-<button type="button" class="ghost" data-p="15,2,3,3.5" aria-pressed="false">Busy flu stretch: +15% for 2 weeks</button>
-<button type="button" class="ghost" data-p="20,2,3.2,3.5" aria-pressed="true">Holiday + flu stretch: +20% for 2 weeks</button>
-<button type="button" class="ghost" data-p="25,4,3.5,3.6" aria-pressed="false">Severe stretch: +25% for 4 weeks</button>
+<button type="button" class="ghost" data-p="10,1,0.5,3.2" aria-pressed="false">Holiday week: +10% for 1 week</button>
+<button type="button" class="ghost" data-p="15,2,0.7,3.5" aria-pressed="false">Busy flu stretch: +15% for 2 weeks</button>
+<button type="button" class="ghost" data-p="20,2,0.9,3.5" aria-pressed="true">Holiday + flu stretch: +20% for 2 weeks</button>
+<button type="button" class="ghost" data-p="25,4,1.2,3.6" aria-pressed="false">Severe stretch: +25% for 4 weeks</button>
 <button type="button" class="ghost" id="pCustom" aria-pressed="false">Custom</button>
 </div>
 <div class="fields">
 <label for="surge">Extra visits, %<input id="surge" type="number" min="0" step="any" value="20"></label>
 <label for="weeks">For how many weeks<input id="weeks" type="number" min="1" max="52" step="1" value="2"></label>
-<label for="lwbsS">Leave unseen during surge, %<input id="lwbsS" type="number" min="0" max="100" step="any" value="3.2"></label>
+<label for="lwbsS">Leave unseen during surge, % on top of your usual rate<input id="lwbsS" type="number" min="0" max="100" step="any" value="0.9"></label>
 <label for="bhrsS">Boarding hours during surge<input id="bhrsS" type="number" min="0" step="any" value="3.5"></label>
 </div>
 <p class="why">Presets are example scenarios, not predictions. The holiday example sits inside the 5% to 15% that ED clinicians report, and measured data on holiday effects is limited. The holiday + flu example averages a holiday week on top of a flu stretch over two weeks. The severe stretch is a stress test, not a likely case.</p></div>
@@ -153,7 +153,7 @@ td .sub{display:block;font-size:12px;color:var(--muted);font-weight:400;margin-t
 <p class="why" id="occnote"></p>
 <details class="card fold"><summary>How this is calculated</summary>
 <p class="why"><b>From your numbers:</b> extra admissions are extra visits times your admitted share, and boarding hours are admissions times your boarding hours per admit. Visits per bed per day is annual visits divided by 365 and by your ED treatment beds.</p>
-<p class="why"><b>Assumptions you can edit:</b> the leave-unseen rate and boarding hours during the surge. The defaults are rough placeholders, not measured for your department.</p>
+<p class="why"><b>Assumptions you can edit:</b> how much the leave-unseen rate rises on top of your usual rate during the surge, and boarding hours during the surge. The defaults are rough placeholders, not measured for your department.</p>
 <p class="why"><b>Rule of thumb:</b> when inpatient occupancy is around 90% or higher, admitted patients tend to wait longer in the ED. That is a general guide, not a measurement for your hospital.</p>
 <p class="why"><b>Not modeled:</b> staffing, discharge timing and day-to-day swings. Results follow from your inputs and are not a prediction.</p></details>
 </section>
@@ -337,7 +337,7 @@ function calc(){
   if (bad) return;
   const [v, l, a, h, oc, bd, x, w, ls, hs] = vals, wk = v / 52 * w, k = 1 + x / 100;
   const N = {visits: wk, adm: wk * a / 100, perBed: v / 365 / bd, lwbs: wk * l / 100, bh: wk * a / 100 * h};
-  const S = {visits: wk * k, adm: wk * k * a / 100, perBed: v / 365 / bd * k, lwbs: wk * k * ls / 100, bh: wk * k * a / 100 * hs};
+  const S = {visits: wk * k, adm: wk * k * a / 100, perBed: v / 365 / bd * k, lwbs: wk * k * Math.min(100, l + ls) / 100, bh: wk * k * a / 100 * hs};
   const wl = w == 1 ? "week" : w + " weeks";
   $("t1h").textContent = "What changes over the " + wl;
   $("thN").textContent = (w == 1 ? "Normal week" : w + " normal weeks"); $("thS").textContent = (w == 1 ? "Scenario week" : w + " scenario weeks"); $("thC").textContent = "Change";
@@ -452,13 +452,11 @@ $("zipform").addEventListener("submit", e => {
 });
 document.querySelectorAll("[data-p]").forEach(b => b.addEventListener("click", () => {
   const p = b.dataset.p.split(","); ["surge","weeks","lwbsS","bhrsS"].forEach((id, i) => $(id).value = p[i]);
-  $("lwbsS").value = surgeLwbs(p[2]);   // presets are set for the national 2.27% leave-unseen rate; keep the same rise above this hospital's own rate
   const extra = Math.max(0, parseFloat($("bhrs").value) - 2.9); if (extra) $("bhrsS").value = (parseFloat(p[3]) + extra).toFixed(1);   // keep surge boarding above normal at a crowded hospital
   calc();
   selPreset(b);
   trackWhatIf("preset");
 }));
-function surgeLwbs(presetRate){ const n = parseFloat($("lwbs").value); const r = (isFinite(n) ? n : 2.27) + parseFloat(presetRate) - 2.27; return Math.min(100, Math.round(r * 10) / 10); }
 // Show which scenario is in use: a preset, or Custom once the person types their own numbers
 function selPreset(b){ document.querySelectorAll(".presets button").forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false")); }
 $("pCustom").addEventListener("click", () => { selPreset($("pCustom")); $("surge").focus(); });
@@ -579,10 +577,9 @@ theseusPicker({
   onPick: h => {
     $("zip").value = h.zip; go(h.zip, false);   // shows that area's signals; the hospital pick itself is what gets logged
     $("visits").value = h.visits; $("visits").dispatchEvent(new Event("input", {bubbles: true}));
-    // The hospital's own CMS rate where CMS reports one, else back to the national 2.27%; keep the surge rate above it
+    // The hospital's own CMS rate where CMS reports one, else back to the national 2.27%; the surge field adds on top of it
     const lw = h.useLwbs ? h.lwbs : 2.27;
     $("lwbs").value = lw; $("lwbs").dispatchEvent(new Event("input", {bubbles: true}));
-    const sel = document.querySelector(".presets button[data-p][aria-pressed=true]"); $("lwbsS").value = sel ? surgeLwbs(sel.dataset.p.split(",")[2]) : (lw >= 3 ? lw + 1 : 3.2); $("lwbsS").dispatchEvent(new Event("input", {bubbles: true}));
   },
   track: h => track("hospital_select", {fid: h.id, name: h.name, system: h.system, zip: h.zip, state: h.state, visits: h.visits, where: "local signals"}),
   noMatch: q => track("search_no_match", {q: q, where: "local signals"})
