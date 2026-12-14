@@ -130,18 +130,20 @@ td .sub{display:block;font-size:12px;color:var(--muted);font-weight:400;margin-t
 <label for="beds">ED treatment beds<input id="beds" type="number" min="1" step="1" value="32"></label>
 </div></div>
 <div class="card"><h3>The scenario</h3>
+<p class="muted small">Pick an example, or type your own numbers below.</p>
+<div class="presets" role="group" aria-label="Scenarios">
+<button type="button" class="ghost" data-p="10,1,2.8,3.2" aria-pressed="false">Holiday week: +10% for 1 week</button>
+<button type="button" class="ghost" data-p="15,2,3,3.5" aria-pressed="true">Busy flu stretch: +15% for 2 weeks</button>
+<button type="button" class="ghost" data-p="25,4,3.5,3.6" aria-pressed="false">Severe stretch: +25% for 4 weeks</button>
+<button type="button" class="ghost" id="pCustom" aria-pressed="false">Custom</button>
+</div>
 <div class="fields">
 <label for="surge">Extra visits, %<input id="surge" type="number" min="0" step="any" value="15"></label>
 <label for="weeks">For how many weeks<input id="weeks" type="number" min="1" max="52" step="1" value="2"></label>
 <label for="lwbsS">Leave unseen during surge, %<input id="lwbsS" type="number" min="0" max="100" step="any" value="3"></label>
 <label for="bhrsS">Boarding hours during surge<input id="bhrsS" type="number" min="0" step="any" value="3.5"></label>
 </div>
-<div class="presets" role="group" aria-label="Example scenarios">
-<button type="button" class="ghost" data-p="10,1,2.8,3.2">Holiday week: +10% for 1 week</button>
-<button type="button" class="ghost" data-p="15,2,3,3.5">Busy flu stretch: +15% for 2 weeks</button>
-<button type="button" class="ghost" data-p="25,4,3.5,3.6">Severe stretch: +25% for 4 weeks</button>
-</div>
-<p class="why">Presets are example scenarios, not predictions. The holiday example sits inside the 5% to 15% that ED clinicians report, and measured data on holiday effects is limited. The severe stretch is a stress test, not a likely case. Edit any number to fit your own history.</p></div>
+<p class="why">Presets are example scenarios, not predictions. The holiday example sits inside the 5% to 15% that ED clinicians report, and measured data on holiday effects is limited. The severe stretch is a stress test, not a likely case.</p></div>
 </div>
 <div id="err" role="alert"></div>
 <div class="hd" id="hd"></div>
@@ -451,8 +453,13 @@ document.querySelectorAll("[data-p]").forEach(b => b.addEventListener("click", (
   const p = b.dataset.p.split(","); ["surge","weeks","lwbsS","bhrsS"].forEach((id, i) => $(id).value = p[i]);
   const extra = Math.max(0, parseFloat($("bhrs").value) - 2.9); if (extra) $("bhrsS").value = (parseFloat(p[3]) + extra).toFixed(1);   // keep surge boarding above normal at a crowded hospital
   calc();
+  selPreset(b);
   trackWhatIf("preset");
 }));
+// Show which scenario is in use: a preset, or Custom once the person types their own numbers
+function selPreset(b){ document.querySelectorAll(".presets button").forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false")); }
+$("pCustom").addEventListener("click", () => { selPreset($("pCustom")); $("surge").focus(); });
+["surge","weeks","lwbsS","bhrsS"].forEach(id => $(id).addEventListener("input", () => selPreset($("pCustom"))));
 // What-if use is logged (preset click, or the first custom change to the surge size or weeks), at most 3 times a page load
 let wiSent = 0, wiTimer = null;
 function trackWhatIf(kind){ if (wiSent >= 3) return; wiSent++; track("whatif_run", {kind: kind, pct: parseFloat($("surge").value), wk: parseFloat($("weeks").value)}); }
