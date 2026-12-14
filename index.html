@@ -201,7 +201,7 @@ const WW = [["covid_19","COVID-19 in wastewater","Virus shed in sewage shows up 
 function render(){
   const zeroish = a => ["influenza", "covid_19"].every(k => !a.ed[k] || a.ed[k].now.slice(-3).every(v => !v)),   // all zeros in flu and COVID looks like areas not reporting, not a real 0%
     ar = D.area && !zeroish(D.area) ? D.area : null, an = ar ? ar.name + " (" + ar.counties.length + (ar.counties.length == 1 ? " county" : " counties") + ")" : "";
-  $("backnote").textContent = "Share of all Emergency Department visits that were for each illness, by week ending " + mdy(D.weeks[D.weeks.length - 1]) + ". " + (ar ? "COVID-19, influenza and RSV are for the " + an + " when CDC reports it, and for " + D.stateName + " otherwise. Small areas can swing from week to week. " : "") + "Respiratory illness is for " + D.stateName + " (statewide). The dashed line is the same weeks last year.";
+  $("backnote").textContent = "Share of all Emergency Department visits that were for each illness, by week ending " + mdy(D.weeks[D.weeks.length - 1]) + ". " + (ar ? "COVID-19, influenza and RSV are for the " + an + " when CDC reports it, and for " + D.stateName + " otherwise. Small areas can swing from week to week. " : "") + "Respiratory illness already includes COVID-19, influenza and RSV visits, so the cards do not add up. Respiratory illness is statewide; the other three can be local. The dashed line is the same weeks last year.";
   $("edcards").innerHTML = ED.map(([k, name, why, dec]) => {
     const loc = k != "ari" && ar && ar.ed[k] && lastIdx(ar.ed[k].now) >= 0 ? ar : null, e = loc ? loc.ed[k] : D.ed[k], now = e.now, ly = e.lastYear, li = lastIdx(now);
     const scope = loc ? an : D.stateName + " (statewide)";
