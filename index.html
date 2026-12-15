@@ -121,7 +121,7 @@ td .sub{display:block;font-size:12px;color:var(--muted);font-weight:400;margin-t
 <div class="card"><h3>Your department, in a normal week</h3>
 <div class="fields">
 <label for="visits">Annual ED visits<input id="visits" type="number" min="1" step="any" value="50000"></label>
-<label for="lwbs">Leave without being seen, %<input id="lwbs" type="number" min="0" max="100" step="any" value="2.27"></label>
+<label for="lwbs">LWBS (left without being seen), %<input id="lwbs" type="number" min="0" max="100" step="any" value="2.27"></label>
 <label for="admit">Admitted, % of visits<input id="admit" type="number" min="0" max="100" step="any" value="19"></label>
 <div class="seg" role="group" aria-labelledby="caplab"><span id="caplab" class="small muted">Inpatient capacity</span><div><button type="button" class="ghost" id="capTyp" aria-pressed="true">Typical</button><button type="button" class="ghost" id="capCrowd" aria-pressed="false">85%+ of staffed beds full</button></div></div>
 <label for="bhrs">Boarding, hours per admit<input id="bhrs" type="number" min="0" step="any" value="2.9"></label>
@@ -132,19 +132,19 @@ td .sub{display:block;font-size:12px;color:var(--muted);font-weight:400;margin-t
 <div class="card"><h3>The scenario</h3>
 <p class="muted small">Pick an example, or type your own numbers below.</p>
 <div class="presets" role="group" aria-label="Scenarios">
-<button type="button" class="ghost" data-p="10,1,0.5,3.2" aria-pressed="false">Holiday week: +10% for 1 week</button>
-<button type="button" class="ghost" data-p="15,2,0.7,3.5" aria-pressed="false">Busy flu stretch: +15% for 2 weeks</button>
-<button type="button" class="ghost" data-p="20,2,0.9,3.5" aria-pressed="true">Holiday + flu stretch: +20% for 2 weeks</button>
-<button type="button" class="ghost" data-p="25,4,1.2,3.6" aria-pressed="false">Severe stretch: +25% for 4 weeks</button>
+<button type="button" class="ghost" data-p="10,1,20,3.2" aria-pressed="false">Holiday week: +10% for 1 week</button>
+<button type="button" class="ghost" data-p="15,2,35,3.5" aria-pressed="false">Busy flu stretch: +15% for 2 weeks</button>
+<button type="button" class="ghost" data-p="20,2,50,3.5" aria-pressed="true">Holiday + flu stretch: +20% for 2 weeks</button>
+<button type="button" class="ghost" data-p="25,4,65,3.6" aria-pressed="false">Severe stretch: +25% for 4 weeks</button>
 <button type="button" class="ghost" id="pCustom" aria-pressed="false">Custom</button>
 </div>
 <div class="fields">
 <label for="surge">Extra visits, %<input id="surge" type="number" min="0" step="any" value="20"></label>
 <label for="weeks">For how many weeks<input id="weeks" type="number" min="1" max="52" step="1" value="2"></label>
-<label for="lwbsS">Leave unseen during surge, % on top of your usual rate<input id="lwbsS" type="number" min="0" max="100" step="any" value="0.9"></label>
+<label for="lwbsS">LWBS during surge, % increase over your usual rate<input id="lwbsS" type="number" min="0" step="any" value="50"></label>
 <label for="bhrsS">Boarding hours during surge<input id="bhrsS" type="number" min="0" step="any" value="3.5"></label>
 </div>
-<p class="why">Presets are example scenarios, not predictions. The holiday example sits inside the 5% to 15% that ED clinicians report, and measured data on holiday effects is limited. The holiday + flu example averages a holiday week on top of a flu stretch over two weeks. The severe stretch is a stress test, not a likely case.</p></div>
+<details class="fold"><summary style="font-size:13px">About these examples</summary><p class="why">Presets are example scenarios, not predictions. The holiday example sits inside the 5% to 15% that ED clinicians report, and measured data on holiday effects is limited. The holiday + flu example averages a holiday week on top of a flu stretch over two weeks. The severe stretch is a stress test, not a likely case.</p></details></div>
 </div>
 <div id="err" role="alert"></div>
 <div class="hd" id="hd"></div>
@@ -153,14 +153,15 @@ td .sub{display:block;font-size:12px;color:var(--muted);font-weight:400;margin-t
 <p class="why" id="occnote"></p>
 <details class="card fold"><summary>How this is calculated</summary>
 <p class="why"><b>From your numbers:</b> extra admissions are extra visits times your admitted share, and boarding hours are admissions times your boarding hours per admit. Visits per bed per day is annual visits divided by 365 and by your ED treatment beds.</p>
-<p class="why"><b>Assumptions you can edit:</b> how much the leave-unseen rate rises on top of your usual rate during the surge, and boarding hours during the surge. The defaults are rough placeholders, not measured for your department.</p>
+<p class="why"><b>Assumptions you can edit:</b> how much the LWBS rate rises over your usual rate during the surge, and boarding hours during the surge. The defaults are rough placeholders, not measured for your department.</p>
 <p class="why"><b>Rule of thumb:</b> when inpatient occupancy is around 90% or higher, admitted patients tend to wait longer in the ED. That is a general guide, not a measurement for your hospital.</p>
 <p class="why"><b>Not modeled:</b> staffing, discharge timing and day-to-day swings. Results follow from your inputs and are not a prediction.</p></details>
 </section>
 
 <footer class="small muted">
 <details class="fold plain"><summary>Sources and notes</summary>
-<p class="why">The total adds the revenue tied to patients who leave and the excess boarding cost. It is revenue and cost, not profit margin: your margin on that revenue depends on your own costs. Per-patient figures: $685 of ED visit revenue per patient who leaves unseen (range $478 to $1,714 including downstream admissions), and $33 to $36 of excess cost per boarding hour. Volume is assumed even across weeks. Seasonal patterns, staffing changes and your own mix are not modeled.</p>
+<p class="why">The total adds the revenue tied to patients who leave and the excess boarding cost. It is revenue and cost, not profit margin: your margin on that revenue depends on your own costs. Per-patient figures: $685 of ED visit revenue per LWBS patient (range $478 to $1,714 including downstream admissions), and $33 to $36 of excess cost per boarding hour. Volume is assumed even across weeks. Seasonal patterns, staffing changes and your own mix are not modeled.</p>
+<p class="why">LWBS during a surge: the presets raise your usual LWBS rate by about 20% to 25% for each 10% of extra visits. This follows a three-site study of 373,388 visits, where each extra patient per day added about 0.07 points to LWBS, about a 23% rise for a 10% busier day at the median ED (Berlyand et al., West J Emerg Med 2025, <a href="https://doi.org/10.5811/westjem.47312" target="_blank" rel="noopener">doi:10.5811/westjem.47312</a>). Near full capacity the rise can be steeper, so the severe stretch may understate it.</p>
 <p>Sources: CDC National Syndromic Surveillance Program, CDC National Wastewater Surveillance System. Values are statewide for Emergency Department shares and local sewersheds for wastewater. Public data is revised after release.</p>
 </details>
 <p id="foot"></p>
@@ -332,12 +333,12 @@ const money100 = v => (v < 0 ? "\u2212" : "") + "$" + fmt(Math.round(Math.abs(v)
 const more = (d, dec = 0) => d == 0 ? "no change" : fmt(Math.abs(d), dec) + (d > 0 ? " more" : " fewer");
 function calc(){
   const n = id => parseFloat($(id).value), ids = ["visits","lwbs","admit","bhrs","occ","beds","surge","weeks","lwbsS","bhrsS"], vals = ids.map(n);
-  const bad = ids.find((id, i) => !isFinite(vals[i]) || vals[i] < 0 || (id == "visits" || id == "weeks" || id == "beds") && vals[i] < 1 || (id == "lwbs" || id == "admit" || id == "lwbsS" || id == "occ") && vals[i] > 100);
+  const bad = ids.find((id, i) => !isFinite(vals[i]) || vals[i] < 0 || (id == "visits" || id == "weeks" || id == "beds") && vals[i] < 1 || (id == "lwbs" || id == "admit" || id == "occ") && vals[i] > 100);
   $("err").textContent = bad ? "Check the " + document.querySelector('label[for="' + bad + '"]').firstChild.textContent.toLowerCase() + " field: enter a valid positive number." : "";
   if (bad) return;
   const [v, l, a, h, oc, bd, x, w, ls, hs] = vals, wk = v / 52 * w, k = 1 + x / 100;
   const N = {visits: wk, adm: wk * a / 100, perBed: v / 365 / bd, lwbs: wk * l / 100, bh: wk * a / 100 * h};
-  const S = {visits: wk * k, adm: wk * k * a / 100, perBed: v / 365 / bd * k, lwbs: wk * k * Math.min(100, l + ls) / 100, bh: wk * k * a / 100 * hs};
+  const S = {visits: wk * k, adm: wk * k * a / 100, perBed: v / 365 / bd * k, lwbs: wk * k * Math.min(100, l * (1 + ls / 100)) / 100, bh: wk * k * a / 100 * hs};
   const wl = w == 1 ? "week" : w + " weeks";
   $("t1h").textContent = "What changes over the " + wl;
   $("thN").textContent = (w == 1 ? "Normal week" : w + " normal weeks"); $("thS").textContent = (w == 1 ? "Scenario week" : w + " scenario weeks"); $("thC").textContent = "Change";
@@ -577,7 +578,7 @@ theseusPicker({
   onPick: h => {
     $("zip").value = h.zip; go(h.zip, false);   // shows that area's signals; the hospital pick itself is what gets logged
     $("visits").value = h.visits; $("visits").dispatchEvent(new Event("input", {bubbles: true}));
-    // The hospital's own CMS rate where CMS reports one, else back to the national 2.27%; the surge field adds on top of it
+    // The hospital's own CMS rate where CMS reports one, else back to the national 2.27%; the surge field raises it by a percentage
     const lw = h.useLwbs ? h.lwbs : 2.27;
     $("lwbs").value = lw; $("lwbs").dispatchEvent(new Event("input", {bubbles: true}));
   },
